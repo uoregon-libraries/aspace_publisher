@@ -144,6 +144,14 @@ func TestColls(t *testing.T){
   if colls[0]["ref"] != "/repositories/2/resources/3340" { t.Error("err making coll") }
 }
 
+func TestStringifyColls(t *testing.T){
+  var tc TopContainer
+  err := json.Unmarshal([]byte(topcontainer_fixture1), &tc)
+  if err != nil { t.Error(err) }
+  colls := tc.StringifyColls()
+  if colls != "Tony Minthorn collection of Nez Perce photographs, Ronda Skubi collection of Lord and Schryver Slides" { t.Error("err stringifying colls") }
+}
+
 func TestCollsWithMmsids(t *testing.T){
   ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     if r.URL.Path == "/api/repositories/2/resources/3340" {
