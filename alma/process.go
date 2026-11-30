@@ -55,6 +55,7 @@ type FunMap struct {
   UpdateTC as.UpdateTCFun
   SetHolding oclc.SetHoldingFun
   CheckForMissingPF CheckItemsForMissingFun
+  Time TimeFun
 }
 
 // only run creates
@@ -115,7 +116,7 @@ func ProcessBoundwith(args ProcessArgs,marc_string string, tcmap []map[string]st
       params := []string{ ApiKey() }
       bwbib_byte, err := Get(_url, params, "application/xml")
       if err != nil { msgs = append(msgs, err.Error()); continue }
-      bwbib, err := UpdateBoundwith(bwbib_byte, marc_string, args.Mms_id, tc)
+      bwbib, err := UpdateBoundwith(bwbib_byte, marc_string, args.Mms_id, args.Id_0, tc)
       if err != nil { msgs = append(msgs, err.Error()); continue }
       bwbib_str, err := bwbib.Stringify()
       if err != nil { msgs = append(msgs, err.Error()); continue }
@@ -151,7 +152,7 @@ func ProcessHoldingA(args ProcessArgs, marc_string string, tcmap []map[string]st
   _url := BuildUrl(path)
   params := []string{ ApiKey() }
   var result []byte
-  holding, err := ConstructHolding(marc_string, args.Id_0)
+  holding, err := ConstructHolding(marc_string, args.Id_0, fs.Time())
   if err != nil { file.WriteReport(args.Filename, []string{"Unable to construct holding: " + err.Error()}); return }
   holdingstr, err := holding.Stringify()
   if err != nil { file.WriteReport(args.Filename, []string{"Unable to construct holding: " + err.Error()}); return }

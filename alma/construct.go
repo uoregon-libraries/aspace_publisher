@@ -9,6 +9,7 @@ import (
   "fmt"
   "errors"
   "strings"
+  "time"
 )
 // create should include the bib.suppress fields
 // no updates
@@ -23,7 +24,7 @@ func ConstructBib(mms_id string, marc_string string, suppress string)(Bib){
 }
 // only used in the regular bib workflow!
 // updates the boundwith when folders with mms_ids are added to the associated top container
-func UpdateBoundwith(boundwith_bib []byte, resource_marc string, resource_mmsid string, tcmap map[string]string)(Bib, error){
+func UpdateBoundwith(boundwith_bib []byte, resource_marc string, resource_mmsid string, id_0 string, tcmap map[string]string)(Bib, error){
   var bwbib = Bib{}
   xml.Unmarshal(boundwith_bib, &bwbib)
   if df774Exists(bwbib, resource_mmsid) { return bwbib, errors.New("skip bw update " + tcmap["uri"]) }
@@ -31,6 +32,7 @@ func UpdateBoundwith(boundwith_bib []byte, resource_marc string, resource_mmsid 
   if err != nil { return bwbib, err }
   title, err := ExtractTitle(bib_xml)
   if err != nil { return bwbib, err }
+  title = fmt.Sprintf( "%s %s", id_0, title)
   sft := Subfield{Code: "t", Value: title}//title from the new coll/bib
   sfw := Subfield{Code: "w", Value: resource_mmsid }//mms_id of the new coll/bib
   d774 := Datafield{Ind1:"1", Ind2:" ", Tag:"774"}
@@ -44,7 +46,7 @@ func UpdateBoundwith(boundwith_bib []byte, resource_marc string, resource_mmsid 
 // note that this returns a string
 // using an etree to do the edits, does not easily convert to a Holding
 func UpdateHolding(marc_string string, hold string)(string, error){
-  holding, err := ParseXML(hold)
+  holding, err := ParseXML(hold, "holding")
   if err != nil { return "", err }
   sfz := holding.FindElement("//subfield[@code='z']")
   if strings.Contains(sfz.Text(), "CONNECT TO THE ONLINE") {
@@ -63,18 +65,17 @@ func UpdateHolding(marc_string string, hold string)(string, error){
   return str, err
 }
 // create and update should both only include suppress_from_publishing and record fields
-func ConstructHolding(marc_string string, id_0 string)(Holding, error){
+func ConstructHolding(marc_string string, id_0 string, t time.Time)(Holding, error){
   var h = Holding{}
   marc_xml, err := ParseMarc(marc_string)
   if err != nil { return h, err }
   link, err := BuildFindingLink(marc_xml)
   if err != nil { return h, err }
-  fixed, err := ExtractFixed(marc_xml)
-  if err != nil { return h, err }
+  cf008 := Hold_cf008(t)
   h.Suppress = false
-  h.Rec.Leader, err = ExtractLeader(marc_xml)
+  h.Rec.Leader = Hold_leader("")
   if err != nil { return h, err }
-  h.Rec.Controlfield = []Controlfield{ Controlfield{Tag:"008", Value: fixed} }
+  h.Rec.Controlfield = []Controlfield{ Controlfield{Tag:"008", Value: cf008} }
   sfb := Subfield{Code:"b", Value:"SpecColl"}
   sfc := Subfield{Code:"c", Value: "spmanus"}
   sfh := Subfield{Code:"h", Value: id_0}
@@ -133,12 +134,14 @@ func ParseMarc(marc_string string)(*etree.Document, error){
   return marc_xml, nil
 }
 
-// This does not strip out <xml>, however holding xml doesn't appear to have xml tags
-func ParseXML(xml_string string)(*etree.Document, error){
+// replaces ParseMarc
+func ParseXML(xml_string string, elt string)(*etree.Document, error){
   xml_doc := etree.NewDocument()
   err := xml_doc.ReadFromString(xml_string)
   if err != nil { slog.Error(err.Error()); return xml_doc, errors.New("Unable to read XML") }
-  return xml_doc, nil
+  base := xml_doc.FindElement("//" + elt)
+  stripped := etree.NewDocumentWithRoot(base)
+  return stripped, nil
 }
 
 //856->866 which is not on the LOC reference
@@ -192,4 +195,14 @@ func df774Exists(bw Bib, mms_id string) bool {
     }
   }
   return false
+}
+
+func Hold_cf008(t time.Time)string{
+  return fmt.Sprintf(`%s2u    8   4001uueng0000000`, t.Format("060102"))
+}
+
+func Hold_leader(hold_id string)string{
+  var c_code string
+  if hold_id == "" { c_code = "n" } else { c_code = "c" }
+  return fmt.Sprintf(`00373%sx  a22000501n 4500`, c_code)
 }
