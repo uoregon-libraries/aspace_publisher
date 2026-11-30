@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="description" content="Archives West Management Tools allows participating institutions to manage their finding aids in Archives West.">
+    
+    <!-- jQuery and jQuery UI -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
+    
+    <!-- Local scripts and styles -->
+    <link rel="stylesheet" href="https://archiveswest.orbiscascade.org/tools/layout/tools.css" />
+    <script src="https://archiveswest.orbiscascade.org/tools/scripts/tools.js"></script>
+    
+    <title>
+    Document Validation - Archives West Management Tools    </title>  </head>
+  <body>
+    <div id="main-content">
+      <div id="main-header">
+        <div id="title">
+          <h1>
+          Archives West Management Tools: Document Validation          </h1>
+        </div>
+                <div id="login">
+          Logged in as <span class="username">nwdauore</span> (<a href="https://archiveswest.orbiscascade.org/tools/logout.php">Logout</a>)
+        </div>
+              </div>
+      <div id="page-content">
+      <p id="back"><a href="https://archiveswest.orbiscascade.org/tools">&laquo; Back to Main</a></p><p>This tool validates a file against the EAD DTD and checks for the presence of a valid ARK. Maximum file size is <strong>8 MB</strong>.</p>
+<p class="success">ead-333647384 for ARK 80444/xv63283 is valid!</p>  <form action="https://archiveswest.orbiscascade.org/tools/validation-process.php" method="post" enctype="multipart/form-data">
+    <p><input type="file" name="ead" id="ead"></p>
+    <p><input type="submit" value="Validate File" name="submit"></p>
+  </form>
+      </div><!-- end page-content -->
+    </div><!-- end main-content -->
+  </body>
+</html>
