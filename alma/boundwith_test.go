@@ -13,6 +13,7 @@ import (
   "encoding/xml"
   //xmlcmp "github.com/imflog/xmlcompare"
   "fmt"
+  "strings"
 )
 
 func dummyTime()time.Time{
@@ -95,7 +96,7 @@ func TestProcessBWHolding(t *testing.T){
 
 func TestProcessBWItem(t *testing.T){
   args := ProcessArgs{ Create: true, Filename: "test", Mms_id: "987654321", Holding_id: "234567891" }
-  tcmap1 := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]" }
+  tcmap1 := map[string]string{ "barcode":"123456789", "type":"Unarranged Multiple Collection Box", "indicator":"[123456789]" }
   tcmap2 := map[string]string{ "barcode":"456789123", "type":"Multiple Collection Box", "indicator":"[456789123]", "ils_holding":"234567891", "ils_item":"345678912" }
 
   fs := BWFunMap{ HoldingPF: DummyProcessBWHolding, ItemPF: ProcessBWItem, Time: dummyTime, UpdateTC: DummyUpdateTC2}
@@ -179,10 +180,13 @@ func TestUpdateBWHolding(t *testing.T){
   if compareHolds([]byte(holdingxml), []byte(bwholdfixture2)) { t.Error("incorrect holding update") }
 */
   if diff := cmp.Diff(holdingxml, bwholdfixture1); diff != "" { t.Error("second try failed") }
+
+  _, err = UpdateBWHolding(bwholdfixture1, tcdata)
+  if strings.Contains(err.Error(), "skip update") != true { t.Error("should skip update") }
 }
 
 func TestConstructBWItem(t *testing.T){
-  tcmap := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]"}
+  tcmap := map[string]string{ "barcode":"123456789", "type":"Unarranged Multiple Collection Box", "indicator":"[123456789]"}
   istr, err := ConstructBWItem("234567891", tcmap)
   if err != nil { t.Error(err) }
   if compareJSON(istr, bwitemfixture1) != true { t.Error("construct item failed") }
@@ -227,7 +231,7 @@ var bwholdfixturea = `<?xml version="1.0" encoding="UTF-8"?><holding><holding_id
 //expected put
 var bwholdfixture1 = `<holding><suppress_from_publishing>false</suppress_from_publishing><record><leader>00373nx  a22000501n 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">0705152u    8   4001uueng0000000</controlfield><datafield tag="852" ind1="8" ind2=" "><subfield code="b">SpecColl</subfield><subfield code="c">spmanus</subfield><subfield code="h">[123456789]</subfield></datafield></record></holding>`
 
-var bwitemfixture1 = `{"holding_data":{"holding_id":"234567891","copy_id":"1"},"item_data":{"barcode":"123456789","policy":{"value":""},"description":"Multiple Collection Box [123456789]","base_status":{"value":"1"},"library":{"value":"SpecColl"},"location":{"value":"spmanus"},"physical_material_type":{"value":"MANUSCRIPT"}}}`
+var bwitemfixture1 = `{"holding_data":{"holding_id":"234567891","copy_id":"1"},"item_data":{"barcode":"123456789","policy":{"value":"Unarranged"},"description":"Unarranged Multiple Collection Box [123456789]","base_status":{"value":"1"},"library":{"value":"SpecColl"},"location":{"value":"spmanus"},"physical_material_type":{"value":"MANUSCRIPT"}}}`
 var bwitemfixture1a = `{"holding_data":{"holding_id":"234567891","copy_id":"1"},"item_data":{"pid":"345678912","barcode":"123456789","policy":{"value":""},"description":"Multiple Collection Box [123456789]","base_status":{"value":"1"},"library":{"value":"SpecColl"},"location":{"value":"spmanus"},"physical_material_type":{"value":"MANUSCRIPT"},"creation_date": "2026-04-06Z","modification_date": "2026-04-06Z"}}`
 
 var bwitemfixture2 = `{"holding_data":{"holding_id":"234567891","copy_id":"1"},"item_data":{"barcode":"345678912","policy":{"value":""},"description":"Multiple Collection Box [345678912]","base_status":{"value":"1"},"library":{"value":"SpecColl"},"location":{"value":"spmanus"},"physical_material_type":{"value":"MANUSCRIPT"}}}`
