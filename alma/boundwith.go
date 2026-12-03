@@ -104,7 +104,7 @@ func GetTime()time.Time{
 
 type ProcessBWHoldingFun func(ProcessArgs, Record, map[string]string, BWFunMap)
 func ProcessBWHolding(args ProcessArgs, rec Record, tcmap map[string]string, fs BWFunMap){
-  slog.Info(fmt.Sprintf("Creating holding %+v", args))
+  slog.Info(fmt.Sprintf("Starting holding %+v", args))
   path := []string{"bibs", args.Mms_id, "holdings", args.Holding_id}
   _url := BuildUrl(path)
   params := []string{ ApiKey() }
@@ -115,7 +115,11 @@ func ProcessBWHolding(args ProcessArgs, rec Record, tcmap map[string]string, fs 
     if err != nil { file.WriteReport(args.Filename, []string{"Unable to obtain current holding: " + err.Error()}); return }
     holding, err = UpdateBWHolding(string(holdxml), tcmap) } else {
     holding, err = ConstructBWHolding(tcmap, fs.Time()) }
-  if err != nil { file.WriteReport(args.Filename, []string{"Did not construct holding: " + err.Error()}); return }
+  if err != nil {
+    if strings.Contains(err.Error(), "skip update") {
+      fs.ItemPF(args, tcmap, fs)
+    } else { file.WriteReport(args.Filename, []string{"Did not construct holding: " + err.Error()}); return }
+  }
   var result []byte
   if args.Create {
     result, err = Post(_url, params, holding, "xml") } else {
@@ -204,7 +208,6 @@ func ProcessBWItem(args ProcessArgs, tcmap map[string]string, fs BWFunMap){
   file.WriteReport(args.Filename, msgs)
 }
 
-// no policy
 func ConstructBWItem(holding_id string, tc_data map[string]string)(string, error){
   var item Item
   item.Holding_data.Holding_id = holding_id
@@ -215,12 +218,13 @@ func ConstructBWItem(holding_id string, tc_data map[string]string)(string, error
   item.Item_data.Physical_material_type = Value{ Val: "MANUSCRIPT" }
   item.Item_data.Barcode = tc_data["barcode"] //may change, eg falls off
   item.Item_data.Description = fmt.Sprintf("%s %s", tc_data["type"], tc_data["indicator"])
+  policy := ItemPolicy(tc_data["type"])
+  item.Item_data.Policy = Value{ Val: policy }
   istring, err := item.Stringify()
   if err != nil { return "", err}
   return istring, nil
 }
 
-//if check barcode at the holding phase is unchanged, this will not be called
 // holding id is not in docs for update, but *is* in the create, leaving it in for now
 func UpdateBWItem(holding_id string, item_json string, tc_data map[string]string)(string, error){
   i2, err := sjson.Set(item_json, "item_data.description", fmt.Sprintf("%s %s", tc_data["type"], tc_data["indicator"]))
@@ -231,5 +235,14 @@ func UpdateBWItem(holding_id string, item_json string, tc_data map[string]string
   i5, err := sjson.Delete(i4, "item_data.creation_date")
   if err != nil { return "", err }
   i6, err := sjson.Delete(i5, "item_data.pid")
-  return i6, err
+  if err != nil { return "", err }
+  policy := ItemPolicy(tc_data["type"])
+  i7, err := sjson.Set(i6, "item_data.policy", Value{ Val: policy })
+  return i7, err
+}
+
+func ItemPolicy(tctype string)string{
+  if strings.Contains(tctype, "Unarranged") { return "Unarranged" }
+  if strings.Contains(tctype, "Restricted") { return "Restricted" }
+  return ""
 }
