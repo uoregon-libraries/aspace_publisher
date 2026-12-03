@@ -38,6 +38,7 @@ func main(){
 
   templates := make(map[string]*template.Template)
   templates["resource_ops.html"] = template.Must(template.ParseFiles("views/resource_ops.html"))
+  templates["tc_ops.html"] = template.Must(template.ParseFiles("views/tc_ops.html"))
   e.Renderer = &TemplateRegistry{
     templates: templates,
   }
@@ -63,8 +64,8 @@ func main(){
   e.POST("/launcher1", handlers.LauncherHandler1)
   e.POST("/launcher2", handlers.LauncherHandler2)
   e.File("/launch_tc.html", path + "views/launch_tc.html")
-  e.POST("/launcher_tc", handlers.LauncherTCHandler)
-
+  e.POST("/launcher1_tc", handlers.LauncherTCHandler1)
+  e.POST("/launcher2_tc", handlers.LauncherTCHandler2)
   log.Fatal(e.Start(os.Getenv("PORT")))
 
 }

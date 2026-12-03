@@ -54,6 +54,15 @@ func (t TopContainer)Colls()[]map[string]string{
   return tc_colls
 }
 
+func (t TopContainer)StringifyColls()string{
+  colls := t.Colls()
+  strcolls := colls[0]["display_string"]
+  for i:= 1; i < len(colls); i++ {
+    strcolls += fmt.Sprintf(", %s", colls[i]["display_string"])
+  }
+  return strcolls
+}
+
 // possible errs include validation err
 func (t TopContainer)CollsWithMmsids(repo_id, session string)([]map[string]string, error){
   colls := t.Colls()

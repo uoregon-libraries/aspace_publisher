@@ -11,17 +11,26 @@ import(
   "fmt"
 )
 
-func LauncherTCHandler(c echo.Context) error {
-  top_container_id := c.FormValue("top_container_id")
+func LauncherTCHandler1(c echo.Context) error {
+  tc_id := c.FormValue("top_container_id")
   repo_id := "2"
   session_id, err := utils.FetchCookieVal(c, "as_session")
   if err != nil { return echo.NewHTTPError(500, "Cannot retrieve session, try redoing login.") }
 
-  status := http.StatusOK
-  fname := ""
+  tc, err := as.ExtractSingleTC(session_id, repo_id, tc_id)
+  if err != nil { return c.String(400, "Could not acquire top container metadata: " + err.Error()) }
+  returned_id := as.ExtractID(tc.Uri)
+  colls := tc.StringifyColls()
+  return c.Render(http.StatusOK, "tc_ops.html", map[string]string{"tc_id": returned_id, "tc_colls": colls, "tc_barcode": tc.Barcode, "session":session_id})
 
-  err = as.ValidID(top_container_id)
-  if err != nil { return c.String(500, "bad tc id") }
+}
+
+func LauncherTCHandler2(c echo.Context) error{
+
+  top_container_id := c.FormValue("tc_id")
+  repo_id := "2"
+  session_id := c.FormValue("session")
+  fname := ""
   workflow := c.FormValue("workflow")
   switch workflow {
   case "update_single_tc":
@@ -36,5 +45,5 @@ func LauncherTCHandler(c echo.Context) error {
     return c.String(500, "No workflow submitted")
   }
   base_url := os.Getenv("HOME_URL")
-  return c.HTML(status, fmt.Sprintf("<p>Relevant updates will be written to <a href=\"%s/reports/%s\">%s</a></p>", base_url, fname, fname))
+  return c.HTML(http.StatusOK, fmt.Sprintf("<p>Relevant updates will be written to <a href=\"%s/reports/%s\">%s</a></p>", base_url, fname, fname))
 }
