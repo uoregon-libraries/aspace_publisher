@@ -11,6 +11,7 @@ import(
   "aspace_publisher/connect"
 )
 
+//args baked in according to current setup on aspace ead download dropdown
 func AcquireEad(sessionid string, repo_id string, resource_id string) (string, error){
   base_url := os.Getenv( "ASPACE_URL")
   url := base_url + fmt.Sprintf("repositories/%s/resource_descriptions/%s.xml?include_unpublished=%s&include_daos=%s&numbered_cs=%s&ead3=%s", repo_id, resource_id, "False", "True", "True", "False")

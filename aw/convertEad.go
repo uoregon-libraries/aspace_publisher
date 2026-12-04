@@ -10,8 +10,8 @@ import (
   "github.com/beevik/etree"
   "log/slog"
 )
-
-// needs refactoring, but for now...
+// converted to go based on work done by gillenc
+// see https://github.com/uoregon-libraries/archivesspace-api-toolkit/blob/main/tasks/batch_export_ead_archiveswest.py
 func PrepareEad(repo_id string, resource_id string, xml string)(string, string, string, error){
   aw_xml := etree.NewElement("ead")
   as_xml := etree.NewDocument()
@@ -19,32 +19,16 @@ func PrepareEad(repo_id string, resource_id string, xml string)(string, string, 
   if err != nil { slog.Error(err.Error()); return "","", "", errors.New("could not read EAD") }
 
   eadheader_copy := as_xml.FindElement("//eadheader").Copy()
-  eadheader_copy.RemoveAttr("findaidstatus")
-  eadid := eadheader_copy.FindElement("//eadid")
-  eadid.CreateAttr("encodinganalog", "identifier")
-  ark := eadid.SelectAttrValue("url","")
-  split_ark := strings.Split(ark,"ark:")[1]
-  ark_id := strings.TrimPrefix(split_ark, "/")
-  eadid.CreateAttr("identifier", ark_id)
-  extptr := eadheader_copy.FindElement("//extptr")
-  addressline := extptr.Parent()
-  url := extptr.SelectAttrValue("xlink:href", "")
-  addressline.SetText(url)
-  addressline.RemoveChild(extptr)
-  aw_xml.AddChild(eadheader_copy)
+  eadid_val, ark_id, eh_edited := EditEadHeader(eadheader_copy)
+  aw_xml.AddChild(eh_edited)
 
-  control := as_xml.FindElement("//control")
-  if control != nil {
-    control_copy := control.Copy()
-    aw_xml.AddChild(control_copy)
-  }
-
+  resource_uri := fmt.Sprintf("https://scua.uoregon.edu/repositories/%s/resources/%s",repo_id, resource_id)
   as_archdesc := as_xml.FindElement("//archdesc")
   aw_archdesc := aw_xml.CreateElement("archdesc")
   for _, attr := range as_archdesc.Attr {
     aw_archdesc.CreateAttr(attr.Key, attr.Value)
   }
-  children := []string{"did", "accessrestrict", "controlaccess", "otherfindaid", "bioghist", "scopecontent"}
+  children := []string{"accessrestrict", "controlaccess", "bioghist", "scopecontent"}
   for _, child := range children {
     ch := as_xml.FindElement("//archdesc/" + child)
     if ch != nil {
@@ -52,8 +36,50 @@ func PrepareEad(repo_id string, resource_id string, xml string)(string, string, 
     }
   }
 
-  archdesc_title := aw_xml.FindElement("//archdesc/did/unittitle").Text()
-  resource_uri := fmt.Sprintf("https://scua.uoregon.edu/repositories/%s/resources/%s",repo_id, resource_id)
+  did := as_xml.FindElement("//archdesc/did")
+  if did !=  nil {
+    did := EditDid(did.Copy(), resource_uri)
+    aw_archdesc.AddChild(did)
+  }
+
+  filedesc_title := aw_xml.FindElement("//eadheader/filedesc/titlestmt/titleproper").Text()
+  dsc := CreateDsc(filedesc_title, resource_uri)
+  aw_archdesc.AddChild(dsc)
+
+  otherfindaid := CreateOtherFindAid(resource_uri)
+  aw_archdesc.AddChild(otherfindaid)
+
+  d := etree.NewDocumentWithRoot(aw_xml)
+  s, err := d.WriteToString()
+  if err != nil { slog.Error(err.Error()); return "", "", "", errors.New("could not write EAD to string") }
+  return s, eadid_val, ark_id, nil
+}
+
+func EditEadHeader(ehcopy *etree.Element)(string, string, *etree.Element){
+  ehcopy.RemoveAttr("findaidstatus")
+  eadid := ehcopy.FindElement("//eadid")
+  eadid.CreateAttr("encodinganalog", "identifier")
+  ark_id := ArkId(eadid.SelectAttrValue("url",""))
+  eadid.CreateAttr("identifier", ark_id)
+  AddressLine(ehcopy.FindElement("//extptr").Parent())
+  return eadid.Text(), ark_id, ehcopy
+}
+
+func AddressLine(aline *etree.Element){
+  extptr := aline.FindElement("//extptr")
+  url := extptr.SelectAttrValue("xlink:href", "")
+  aline.SetText(url)
+  aline.RemoveChild(extptr)
+}
+
+func ArkId(url string)string{
+  split_ark := strings.Split(url,"ark:")[1]
+  ark_id := strings.TrimPrefix(split_ark, "/")
+  return ark_id
+}
+
+func EditDid(did *etree.Element, resource_uri string)*etree.Element{
+  archdesc_title := did.FindElement("//unittitle").Text()
   unittitle := etree.NewElement("unittitle")
   extref := unittitle.CreateElement("extref")
   extref.SetText(archdesc_title)
@@ -62,46 +88,46 @@ func PrepareEad(repo_id string, resource_id string, xml string)(string, string, 
   for key, value := range attrs {
     extref.CreateAttr(key, value)
   }
-  i := aw_xml.FindElement("//archdesc/did/unittitle").Index()
-  did := aw_xml.FindElement("//archdesc/did")
+  i := did.FindElement("//unittitle").Index()
   did.RemoveChildAt(i)
   did.InsertChildAt(i, unittitle)
-  unitid := aw_xml.FindElement("//archdesc/did/unitid[@type='aspace_uri']")
+  unitid := did.FindElement("//unitid[@type='aspace_uri']")
   if unitid != nil {
     i := unitid.Index()
     did.RemoveChildAt(i)
   }
+  return did
+}
 
-  filedesc_title := aw_xml.FindElement("//eadheader/filedesc/titlestmt/titleproper").Text()
-  dsc := aw_archdesc.CreateElement("dsc")
+func CreateDsc(filedesc_title, resource_uri string)*etree.Element{
+  dsc := etree.NewElement("dsc")
   dsc.CreateAttr("type", "analyticover")
   c01 := dsc.CreateElement("c01")
   c01.CreateAttr("level", "otherlevel")
   c01.CreateAttr("otherlevel", "Heading")
-  did = c01.CreateElement("did")
-  unittitle = did.CreateElement("unittitle")
-  extref = unittitle.CreateElement("extref")
+  did := c01.CreateElement("did")
+  unittitle := did.CreateElement("unittitle")
+  extref := unittitle.CreateElement("extref")
   extref.SetText(filedesc_title)
-  cleantitle = strings.Replace(filedesc_title, " ", "-", -1)
-  attrs["title"] = cleantitle
+  cleantitle := strings.Replace(filedesc_title, " ", "-", -1)
+  attrs := map[string]string{"title": cleantitle, "show": "new", "href": resource_uri, "actuate": "onrequest"}
   for key, value := range attrs {
     extref.CreateAttr(key, value)
   }
+  return dsc
+}
 
-  otherfindaid := aw_archdesc.CreateElement("otherfindaid")
+func CreateOtherFindAid(resource_uri string)*etree.Element{
+  otherfindaid := etree.NewElement("otherfindaid")
   p := otherfindaid.CreateElement("p")
-  extref = p.CreateElement("extref")
+  extref := p.CreateElement("extref")
   extref.SetText("See the Current Collection Guide for detailed description and requesting options.")
-  cleantitle = "see-current-collection-guide-and-requesting-options"
-  attrs = map[string]string{"title": cleantitle, "show": "new", "href": resource_uri, "actuate": "onrequest"}
+  cleantitle := "see-current-collection-guide-and-requesting-options"
+  attrs := map[string]string{"title": cleantitle, "show": "new", "href": resource_uri, "actuate": "onrequest"}
   for key, value := range attrs {
     extref.CreateAttr(key, value)
   }
-
-  d := etree.NewDocumentWithRoot(aw_xml)
-  s, err := d.WriteToString()
-  if err != nil { slog.Error(err.Error()); return "", "", "", errors.New("could not write EAD to string") }
-return s, eadid.Text(), ark_id, nil
+  return otherfindaid
 }
 
 func CallConversion(xml string)(string, error){

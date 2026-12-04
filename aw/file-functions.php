@@ -1,4 +1,6 @@
 <?php
+// Source of this file
+// https://github.com/Orbis-Cascade-Alliance/archives-west/blob/main/tools/includes/file-functions.php
 // Functions for converting, validating, checking compliance for, and uploading contents of files
 
 // Strip namespaces from root
