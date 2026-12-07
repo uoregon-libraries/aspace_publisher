@@ -26,9 +26,20 @@ An additional separate workflow for creating digital objects can be started by u
 - `cp .env.example .env`, and fill in the blank settings
 - `cp compose.override.example.yaml compose.override.yaml`
 - `mkdir -p DEV-VOLS/reports`
-- `podman compose up --build --force-recreate`, then visit http://localhost:3000/as/login.html
+- `podman compose up -d --build`, then visit http://localhost:3000/as/login.html
 
-Run that last command again to pick up code changes. Without `--force-recreate`, podman-compose rebuilds the images but keeps running the old containers.
+The containers use your checkout directly, and compile it when they start. After changing code:
+
+- `podman compose restart web workers`
+- `podman compose logs --tail 20 web workers` to check on it. If the code doesn't compile, the error is there, and the container stays stopped until you fix it and restart again.
+
+Restarting `workers` cuts off any job it's running, so check /riverui/jobs first if you've started one.
+
+If you change anything in `docker/` or the compose files, use `podman compose up -d --build --force-recreate` instead.
+
+Production doesn't use your checkout. Its image only has what's listed in `.dockerignore`, so if you add a Go package or a folder, list it there. Files the app reads while it's running also need a `COPY` line at the end of `docker/Dockerfile-app`. To check that the production image still builds:
+
+- `podman build --build-context git=.git -f docker/Dockerfile-app .`
 
 NOTE for local development: connecting to the UO ArchivesSpace API requires being on the VPN.
 

@@ -1,8 +1,19 @@
 # ArchivesSpace Publisher's image. One image runs both the web app ("server")
 # and the background job service ("worker"); compose.yaml picks the command.
 #
+# Targets:
+#
+# - production (the default): the compiled programs, and the files they need
+# - dev: the same runtime, plus Go. The source is mounted, not copied in, and
+#   gets compiled whenever a container starts. See compose.override.example.yaml.
+#
 # The build context is an allowlist: see .dockerignore. A new Go package or
 # asset directory has to be added there before this can see it.
+
+###
+# Go toolchain, used by "version" and "build", and copied into "dev"
+###
+FROM docker.io/library/golang:1.26 AS go
 
 ###
 # The version shown at /version, from git. .git comes in through the "git" build
@@ -12,7 +23,7 @@
 #
 # .git has to be a directory, so a linked worktree can't build this.
 ###
-FROM docker.io/library/golang:1.26 AS version
+FROM go AS version
 
 RUN --mount=type=bind,from=git,target=/git \
     git -c safe.directory='*' --git-dir=/git describe --tags --always > /version.txt
@@ -20,7 +31,7 @@ RUN --mount=type=bind,from=git,target=/git \
 ###
 # Compile both programs
 ###
-FROM docker.io/library/golang:1.26 AS build
+FROM go AS build
 
 WORKDIR /usr/local/src/aspace_publisher
 
@@ -39,13 +50,12 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -ldflags="-s -w" -o /out/worker ./river_service
 
 ###
-# Runtime. Nothing is copied from the build context except the files the app
-# reads while it's running.
+# Runtime shared by "dev" and "production"
 #
 # This runs as root on purpose: under rootless podman that's the host user, so
 # reports in a host-mounted volume stay ours.
 ###
-FROM docker.io/library/debian:trixie-slim
+FROM docker.io/library/debian:trixie-slim AS runtime
 
 # - ca-certificates: every outside service is HTTPS
 # - php-cli, php-xml: converting EADs for Archives West (aw/converter.php)
@@ -59,6 +69,34 @@ RUN apt-get update && \
 WORKDIR /usr/local/aspace_publisher
 ENV PATH=/usr/local/aspace_publisher/bin:$PATH
 
+CMD ["server"]
+
+###
+# Dev: expects the source to be mounted over the working directory
+###
+FROM runtime AS dev
+
+COPY --from=go /usr/local/go /usr/local/go
+
+# CGO_ENABLED and GOTOOLCHAIN match how "build" compiles. Both of Go's caches are
+# under /root/.cache so one volume can keep them.
+ENV PATH=/usr/local/go/bin:$PATH
+ENV CGO_ENABLED=0
+ENV GOTOOLCHAIN=local
+ENV GOCACHE=/root/.cache/go-build
+ENV GOMODCACHE=/root/.cache/go-mod
+
+COPY ./docker/dev-entrypoint.sh /usr/local/bin/
+ENTRYPOINT ["dev-entrypoint.sh"]
+# Setting an entrypoint clears the inherited command
+CMD ["server"]
+
+###
+# Production. This has to stay last, so it's the default. Nothing is copied from
+# the build context except the files the app reads while it's running.
+###
+FROM runtime AS production
+
 COPY --from=build /out ./bin
 COPY --from=version /version.txt ./
 COPY ./aw/*.php ./aw/
@@ -67,5 +105,3 @@ COPY ./views ./views
 
 # Mount point for the reports volume
 RUN mkdir ./views/reports
-
-CMD ["server"]
