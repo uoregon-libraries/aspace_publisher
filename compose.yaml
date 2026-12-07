@@ -1,0 +1,143 @@
+# Compose container stack, modeled around NCA's:
+#
+# - Configuration lives in `.env` (copy `.env.example`). Required values use
+#   `:?`. `compose.override.yaml` is only for structural changes (published
+#   ports, host-directory volumes, logging, etc.)
+# - Long-running services use `restart: always`, not "unless-stopped":
+#   the systemd podman-restart.service needs this.
+# - Every mount is a top-level named volume. Environments that need host
+#   directories redefine the volume in their override.
+# - NO PORTS HERE. Nothing should be blindly exposed to the host, especially if
+#   it's not binding to the loopback addr.
+# - Shared settings use YAML merge keys (`<<: *app`), *not* `extends`:
+#   podman-compose's `extends` shallow-copies, so nested maps leak between
+#   services. `<<:` merges one level deep: a service that sets `environment:`
+#   must start it with `<<: *base-env`.
+
+# Settings shared by the web and riverqueue servers
+x-base-env: &base-env
+  # Fixed by the image. HOME_DIR needs its trailing slash, and REPORT_DIR has to
+  # be views/reports under it, because that's the only place web serves reports
+  # from.
+  HOME_DIR: /usr/local/aspace_publisher/
+  REPORT_DIR: /usr/local/aspace_publisher/views/reports
+
+  # Anything but "file" logs to stdout, which is what we want in a container
+  LOGMODE: stdout
+
+  # Web queues jobs by calling this, and so does the worker itself: creating a
+  # bib queues a second job to link it to the Network Zone
+  WORKER_URL: http://workers:3200
+
+  HOME_URL: ${HOME_URL:?HOME_URL must be set}
+
+  # Web encrypts session data with these, and the worker decrypts it
+  ESECRET: ${ESECRET:?ESECRET must be set}
+  EBSTR: ${EBSTR:?EBSTR must be set}
+
+  ASPACE_URL: ${ASPACE_URL:?ASPACE_URL must be set}
+  OCLC_URL: ${OCLC_URL:?OCLC_URL must be set}
+  ALMA_URL: ${ALMA_URL:?ALMA_URL must be set}
+  ALMA_KEY: ${ALMA_KEY:?ALMA_KEY must be set}
+
+  # Debugging: off unless `.env` turns them on
+  VERBOSE: ${VERBOSE:-false}
+  DEBUG: ${DEBUG:-false}
+  TEST: ${TEST:-false}
+
+# Web and workers run the same image, with a different command
+x-app: &app
+  restart: always
+  build:
+    context: .
+    dockerfile: docker/Dockerfile-app
+    # The image build gets the app's version from git. This form, not a map, for
+    # older podman-compose.
+    additional_contexts:
+      - git=.git
+  volumes:
+    - reports:/usr/local/aspace_publisher/views/reports
+
+services:
+  # Caddy: the only service an override should publish. The worker's port has no
+  # authentication, and anybody who can reach it can start jobs, so only the
+  # River UI (/riverui/) may be proxied to it.
+  proxy:
+    restart: always
+    build:
+      context: .
+      dockerfile: docker/Dockerfile-caddy
+    environment:
+      CADDY_DEBUG: ${CADDY_DEBUG:-}
+      CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-static private_ranges}
+    depends_on:
+      - web
+
+  # The web app. It deliberately doesn't depend on workers: only Alma jobs need
+  # them, and a worker that can't start would keep the whole site down.
+  web:
+    <<: *app
+    command: ["server"]
+    environment:
+      <<: *base-env
+      PORT: ":3000"
+
+      AWEST_URL: ${AWEST_URL:?AWEST_URL must be set}
+      AWEST_NAME: ${AWEST_NAME:?AWEST_NAME must be set}
+      AWEST_PASS: ${AWEST_PASS:?AWEST_PASS must be set}
+      ARK_URL_BASE: ${ARK_URL_BASE:?ARK_URL_BASE must be set}
+
+      OCLC_AUTH_URL: ${OCLC_AUTH_URL:?OCLC_AUTH_URL must be set}
+      OCLC_NAME: ${OCLC_NAME:?OCLC_NAME must be set}
+      OCLC_PASS: ${OCLC_PASS:?OCLC_PASS must be set}
+
+  # The riverqueue server: runs Alma jobs, and serves the River UI. It always
+  # listens on port 3200.
+  workers:
+    <<: *app
+    command: ["worker"]
+    environment:
+      <<: *base-env
+
+      # Despite the name, DATABASE_URL is only a host and port
+      DATABASE_URL: db:5432
+      POSTGRES_USER: aspace_publisher
+      POSTGRES_DB: aspace_publisher
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+
+      LINK_TO_NETWORK_SET: ${LINK_TO_NETWORK_SET:?LINK_TO_NETWORK_SET must be set}
+      LINK_TO_NETWORK_JOB: ${LINK_TO_NETWORK_JOB:?LINK_TO_NETWORK_JOB must be set}
+      JOB_WAIT_TIME: ${JOB_WAIT_TIME:?JOB_WAIT_TIME must be set}
+      JOB_MAX_TRIES: ${JOB_MAX_TRIES:?JOB_MAX_TRIES must be set}
+
+      # Only used when DEBUG is on
+      TEST_URL: ${TEST_URL:-}
+    # The worker exits if it can't reach the database when it starts
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The job queue. Pinned to a major version because Postgres can't open a data
+  # directory from a different one.
+  db:
+    restart: always
+    image: docker.io/library/postgres:18
+    environment:
+      POSTGRES_USER: aspace_publisher
+      POSTGRES_DB: aspace_publisher
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    # Check over TCP: while a new database is being set up, Postgres only
+    # listens on a socket, so a socket check would pass too early
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "aspace_publisher"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    # As of Postgres 18, the volume goes here, not in the "data" subdirectory
+    volumes:
+      - db:/var/lib/postgresql
+
+volumes:
+  # Workflow reports: web and workers both write them, and web serves them
+  reports: {}
+  db: {}

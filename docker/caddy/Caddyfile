@@ -1,0 +1,27 @@
+{
+	{$CADDY_DEBUG:}
+
+	# The stack is meant to sit behind another proxy that handles HTTPS and
+	# records the real client IP in X-Forwarded-For. Caddy only believes that
+	# header when it comes from these ranges.
+	servers {
+		trusted_proxies {$CADDY_TRUSTED_PROXIES:static private_ranges}
+	}
+}
+
+# Public listener: the only port in the stack that should be published
+:80 {
+	log
+
+	# River UI, for checking on Alma jobs.
+	#
+	# SECURITY: never proxy anything else to workers. Its other URLs start jobs,
+	# and none of them check who's asking.
+	handle /riverui/* {
+		reverse_proxy workers:3200
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
