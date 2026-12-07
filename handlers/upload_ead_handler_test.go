@@ -25,11 +25,13 @@ func TestUploadEadHandler(t *testing.T){
   os.Setenv("VERBOSE", "true")
   os.Setenv("DEBUG", "true")
   str_session := "123456789"
+  str_agent := "Austin Powers"
 
   e := echo.New()
 
   rec := httptest.NewRecorder()
   http.SetCookie(rec, &http.Cookie{Name: "as_session", Value: str_session})
+  http.SetCookie(rec, &http.Cookie{Name: "as_agent", Value: str_agent})
 
   req := httptest.NewRequest(echo.GET, "/", nil)
   req.Header = http.Header{"Cookie": rec.HeaderMap["Set-Cookie"]}
