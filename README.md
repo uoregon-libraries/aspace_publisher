@@ -23,17 +23,17 @@ An additional separate workflow for creating digital objects can be started by u
 ### Local development
 
 - clone repo
-- set up the .env. See the docker-compose for current variables needed by the system to run all of the supported processes.
+- `cp .env.example .env`, and fill in the blank settings
+- `cp compose.override.example.yaml compose.override.yaml`
+- `mkdir -p DEV-VOLS/reports`
+- `podman compose up --build --force-recreate`, then visit http://localhost:3000/as/login.html
 
-Podman
-- `podman build -t aspace_publisher:tag .`
-- `podman build -t river_service:tag -f Docker_worker .`
-- `podman compose up`
+Run that last command again to pick up code changes. Without `--force-recreate`, podman-compose rebuilds the images but keeps running the old containers.
 
 NOTE for local development: connecting to the UO ArchivesSpace API requires being on the VPN.
 
-### Staging:
-Staging is now using podman
+### Container deployment:
+See [docs/production.md](docs/production.md).
 
 ### Production:
 Production is currently using a version that is not containerized.

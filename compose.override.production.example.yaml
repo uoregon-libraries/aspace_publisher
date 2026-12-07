@@ -1,0 +1,45 @@
+# PRODUCTION override. Copy this to `compose.override.yaml` and replace every
+# /path/to/aspace_publisher. For development, use compose.override.example.yaml
+# instead. See docs/production.md for the whole setup.
+#
+# Overrides are for *structural* changes only (ports, host directories,
+# logging). Never set environment variables here: those go in `.env`.
+#
+# The directories below must already exist. Use absolute paths, not ${PWD}:
+# volume paths are fixed when the volume is created, so a bad one sticks until
+# you remove the volume.
+
+services:
+  # Only the HTTPS proxy in front of the stack should be able to reach this
+  proxy:
+    ports:
+      - 127.0.0.1:8080:80
+    # Podman only: give each service its own log file. Otherwise logs can be
+    # deleted along with the container, which happens on every restart.
+    logging:
+      driver: k8s-file
+      options:
+        path: /path/to/aspace_publisher/logs/proxy.log
+  web:
+    logging:
+      driver: k8s-file
+      options:
+        path: /path/to/aspace_publisher/logs/web.log
+  workers:
+    logging:
+      driver: k8s-file
+      options:
+        path: /path/to/aspace_publisher/logs/workers.log
+  db:
+    logging:
+      driver: k8s-file
+      options:
+        path: /path/to/aspace_publisher/logs/db.log
+
+volumes:
+  reports:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /path/to/aspace_publisher/volumes/reports
