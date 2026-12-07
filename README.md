@@ -32,21 +32,8 @@ Run that last command again to pick up code changes. Without `--force-recreate`,
 
 NOTE for local development: connecting to the UO ArchivesSpace API requires being on the VPN.
 
-### Container deployment:
-See [docs/production.md](docs/production.md).
+### Production
 
-### Production:
-Production is currently using a version that is not containerized.
-1. `go build`
-2. scp the executable and any static files to the server
-3. if needed, edit /etc/aspace-pub.env
-4. `sudo systemctl stop aspace-pub`
-5. move executable to /usr/local/aspace-pub
-6. move static files to the appropriate place in /usr/local/aspace-pub
-7. `sudo systemctl start aspace-pub`
-
-logging: `journalctl -fu aspace-pub`
+Production runs the same container stack as development, as a systemd user service under rootless podman. See [docs/production.md](docs/production.md) for setup, upgrades, and logs.
 
 NOTE this service is only reachable from campus or while on the VPN.
-
-
