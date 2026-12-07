@@ -1,0 +1,26 @@
+# DEVELOPMENT override. Copy this to `compose.override.yaml`; it should work
+# as-is. For production, use compose.override.production.example.yaml instead.
+#
+# Overrides are for *structural* changes only (ports, host directories,
+# logging). Never set environment variables here: those go in `.env`.
+
+services:
+  # The site. If you change the port, change HOME_URL in `.env` to match.
+  proxy:
+    ports:
+      - 127.0.0.1:3000:80
+
+  # Uncomment for direct database access
+  #db:
+  #  ports:
+  #    - 127.0.0.1:5432:5432
+
+volumes:
+  # Reports, where you can get at them. Create the directory first, or the stack
+  # won't start: mkdir -p DEV-VOLS/reports
+  reports:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/DEV-VOLS/reports

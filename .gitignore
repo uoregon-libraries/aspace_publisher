@@ -2,3 +2,4 @@ aspace_publisher
 files/*
 .env
 /compose.override.yaml
+/DEV-VOLS
