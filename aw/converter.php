@@ -8,7 +8,7 @@ function call_convert($str){
 
 $arr = call_convert($argv[1]);
 if (sizeof($arr['errors']) > 0)
-  echo "errors: " . implode($arr['errors'], "|");
+  echo "errors: " . implode("|", $arr['errors']);
 else
   echo $arr['ead'];
 ?>
