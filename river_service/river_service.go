@@ -10,6 +10,7 @@ import (
     "github.com/jackc/pgx/v5/pgxpool"
     "github.com/riverqueue/river"
     "github.com/riverqueue/river/riverdriver/riverpgxv5"
+    "github.com/riverqueue/river/rivermigrate"
     "github.com/riverqueue/river/rivershared/util/slogutil"
     "github.com/DeRuina/timberjack"
     "riverqueue.com/riverui"
@@ -56,6 +57,18 @@ func main() {
     river.AddWorker(workers, &river_worker.AlmaBWWorker{})
     logger := slog.New(slog.NewTextHandler(logr, &slog.HandlerOptions{Level: slog.LevelInfo, ReplaceAttr: slogutil.NoLevelTime}))
     slog.SetDefault(logger)
+
+    // Create or update River's tables: the client can't start without them. River
+    // tracks what's been applied, so this does nothing when they're current. It
+    // doesn't lock, so don't start two workers at once against the same database.
+    migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), &rivermigrate.Config{Logger: logger})
+    if err != nil {
+        panic(err)
+    }
+    if _, err := migrator.Migrate(ctx, rivermigrate.DirectionUp, nil); err != nil {
+        panic(err)
+    }
+
     riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
         Logger: logger,
         Queues: map[string]river.QueueConfig{
