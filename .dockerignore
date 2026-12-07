@@ -25,5 +25,6 @@
 !views
 views/reports
 
-# Caddy's config
+# Caddy's config, and the dev image's entrypoint
 !docker/caddy
+!docker/dev-entrypoint.sh

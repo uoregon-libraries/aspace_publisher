@@ -4,11 +4,29 @@
 # Overrides are for *structural* changes only (ports, host directories,
 # logging). Never set environment variables here: those go in `.env`.
 
+# Web and workers run the "dev" image, with your checkout mounted as the app's
+# directory, and compile it when they start. So after changing code, just:
+#
+#   podman compose restart web workers
+#
+# If the code doesn't compile, the container stops instead of retrying forever,
+# and the error is in its log. Fix it and restart again.
+x-dev: &dev
+  restart: "no"
+  build:
+    target: dev
+  volumes:
+    - source:/usr/local/aspace_publisher
+    - go-cache:/root/.cache
+
 services:
   # The site. If you change the port, change HOME_URL in `.env` to match.
   proxy:
     ports:
       - 127.0.0.1:3000:80
+
+  web: *dev
+  workers: *dev
 
   # Uncomment for direct database access
   #db:
@@ -16,6 +34,17 @@ services:
   #    - 127.0.0.1:5432:5432
 
 volumes:
+  # Go's build and module caches
+  go-cache: {}
+
+  # Your checkout
+  source:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}
+
   # Reports, where you can get at them. Create the directory first, or the stack
   # won't start: mkdir -p DEV-VOLS/reports
   reports:
