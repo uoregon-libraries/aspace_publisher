@@ -1,3 +1,29 @@
-aspace_publisher
-files
-views/reports/*
+# Allowlist: image builds can't see anything that isn't listed here, so secrets,
+# logs, and local data can't end up in an image by accident.
+#
+# Stick to plain paths. Podman won't look inside an excluded directory for a
+# pattern like "!**/*.go", so those silently match almost nothing.
+*
+
+# Go code, and the files that live alongside it
+!go.mod
+!go.sum
+!main.go
+!alma
+!as
+!aw
+!connect
+!file
+!handlers
+!marc
+!oclc
+!river_service
+!river_worker
+!utils
+
+# Page templates, but not reports from running the app outside a container
+!views
+views/reports
+
+# Caddy's config
+!docker/caddy

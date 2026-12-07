@@ -1,0 +1,71 @@
+# ArchivesSpace Publisher's image. One image runs both the web app ("server")
+# and the background job service ("worker"); compose.yaml picks the command.
+#
+# The build context is an allowlist: see .dockerignore. A new Go package or
+# asset directory has to be added there before this can see it.
+
+###
+# The version shown at /version, from git. .git comes in through the "git" build
+# context (compose.yaml's additional_contexts, or "podman build --build-context
+# git=.git"), and is only mounted for this one step, so it never lands in a
+# layer. It's a separate stage so that changes to .git don't trigger a recompile.
+#
+# .git has to be a directory, so a linked worktree can't build this.
+###
+FROM docker.io/library/golang:1.26 AS version
+
+RUN --mount=type=bind,from=git,target=/git \
+    git -c safe.directory='*' --git-dir=/git describe --tags --always > /version.txt
+
+###
+# Compile both programs
+###
+FROM docker.io/library/golang:1.26 AS build
+
+WORKDIR /usr/local/src/aspace_publisher
+
+# Dependencies first, so code changes don't mean re-downloading everything
+COPY ./go.mod ./go.sum ./
+RUN go mod download && go mod verify
+
+COPY . .
+
+# Static binaries, so they don't depend on the runtime image's libc. The cache
+# mount keeps rebuilds fast, and isn't part of the image.
+ENV CGO_ENABLED=0
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    mkdir /out && \
+    go build -ldflags="-s -w" -o /out/server . && \
+    go build -ldflags="-s -w" -o /out/worker ./river_service
+
+###
+# Runtime. Nothing is copied from the build context except the files the app
+# reads while it's running.
+#
+# This runs as root on purpose: under rootless podman that's the host user, so
+# reports in a host-mounted volume stay ours.
+###
+FROM docker.io/library/debian:trixie-slim
+
+# - ca-certificates: every outside service is HTTPS
+# - php-cli, php-xml: converting EADs for Archives West (aw/converter.php)
+# - tzdata: report names use Pacific time, and the app panics without it
+RUN apt-get update && \
+    apt-get install --no-install-recommends -y ca-certificates php-cli php-xml tzdata && \
+    rm -rf /var/lib/apt/lists/*
+
+# The app loads templates and reports relative to its working directory. This has
+# to match HOME_DIR and REPORT_DIR in compose.yaml.
+WORKDIR /usr/local/aspace_publisher
+ENV PATH=/usr/local/aspace_publisher/bin:$PATH
+
+COPY --from=build /out ./bin
+COPY --from=version /version.txt ./
+COPY ./aw/*.php ./aw/
+COPY ./file/*.txt ./file/
+COPY ./views ./views
+
+# Mount point for the reports volume
+RUN mkdir ./views/reports
+
+CMD ["server"]

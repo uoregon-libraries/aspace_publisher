@@ -1,3 +1,4 @@
 aspace_publisher
 files/*
 .env
+/compose.override.yaml
