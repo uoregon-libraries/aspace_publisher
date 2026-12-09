@@ -4,23 +4,23 @@
 # Overrides are for *structural* changes only (ports, host directories,
 # logging). Never set environment variables here: those go in `.env`.
 
-# Web and workers run the "dev" image, with your checkout mounted as the app's
-# directory, and compile it when they start. So after changing code, just:
-#
-#   podman compose restart web workers
-#
-# If the code doesn't compile, the container stops instead of retrying forever,
-# and the error is in its log. Fix it and restart again.
+# Web and workers run the "dev" image from Dockerfile-app. We mount the repo
+# and auto-compile on container start. After changing code, restart the web and
+# workers containers to get a new build (e.g., `podman compose restart web
+# workers`).
 x-dev: &dev
+  # Keep this: it prevents compiler errors from trying to restart forever
   restart: "no"
   build:
     target: dev
   volumes:
-    - source:/usr/local/aspace_publisher
+    - .:/usr/local/aspace_publisher:z
     - go-cache:/root/.cache
 
 services:
-  # The site. If you change the port, change HOME_URL in `.env` to match.
+  # The site. If you change the port, change HOME_URL in `.env`. If you connect
+  # through a VM, bind to the VM's IP instead of loopback, and change the full
+  # `HOME_URL` to match.
   proxy:
     ports:
       - 127.0.0.1:3000:80
@@ -34,16 +34,8 @@ services:
   #    - 127.0.0.1:5432:5432
 
 volumes:
-  # Go's build and module caches
+  # Go's build and module caches for faster rebuilds
   go-cache: {}
-
-  # Your checkout
-  source:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${PWD}
 
   # Reports, where you can get at them. Create the directory first, or the stack
   # won't start: mkdir -p DEV-VOLS/reports

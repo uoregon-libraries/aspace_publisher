@@ -23,28 +23,40 @@ An additional separate workflow for creating digital objects can be started by u
 ### Local development
 
 - clone repo
-- `cp .env.example .env`, and fill in the blank settings
-- `cp compose.override.example.yaml compose.override.yaml`
+- `cp .env.example .env`, review *everything*, and at a minimum fill in the
+  blank settings
+- `cp compose.override.example.yaml compose.override.yaml`, review this
+  carefully, but for dev it will often just work as-is
 - `mkdir -p DEV-VOLS/reports`
 - `podman compose up -d --build`, then visit http://localhost:3000/as/login.html
 
-The containers use your checkout directly, and compile it when they start. After changing code:
+The containers use your checkout directly, and compile it when they start.
+After changing code:
 
 - `podman compose restart web workers`
-- `podman compose logs --tail 20 web workers` to check on it. If the code doesn't compile, the error is there, and the container stays stopped until you fix it and restart again.
+- `podman compose logs --tail 20 web workers` to check on it. If the code
+  doesn't compile, the error is there, and the container stays stopped until
+  you fix it and restart again.
 
-Restarting `workers` cuts off any job it's running, so check /riverui/jobs first if you've started one.
+Restarting `workers` cuts off any job it's running, so check /riverui/jobs
+first if you've started one.
 
-If you change anything in `docker/` or the compose files, use `podman compose up -d --build --force-recreate` instead.
+If you change anything in `docker/` or the compose files, use `podman compose
+up -d --build --force-recreate` instead.
 
-Production doesn't use your checkout. Its image only has what's listed in `.dockerignore`, so if you add a Go package or a folder, list it there. Files the app reads while it's running also need a `COPY` line at the end of `docker/Dockerfile-app`. To check that the production image still builds:
+Because production *doesn't* mount your code, and `.dockerignore` acts as an
+allow-list, it's easy to miss adding a new package until you build the prod
+image. So it's good to verify that it still builds, e.g.:
 
 - `podman build --build-context git=.git -f docker/Dockerfile-app .`
 
-NOTE for local development: connecting to the UO ArchivesSpace API requires being on the VPN.
+NOTE for local development: connecting to the UO ArchivesSpace API requires
+being on the VPN.
 
 ### Production
 
-Production runs the same container stack as development, as a systemd user service under rootless podman. See [docs/production.md](docs/production.md) for setup, upgrades, and logs.
+Production runs the same container stack as development, as a systemd user
+service under rootless podman. See [docs/production.md](docs/production.md) for
+setup, upgrades, and logs.
 
 NOTE this service is only reachable from campus or while on the VPN.

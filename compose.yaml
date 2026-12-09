@@ -1,12 +1,11 @@
-# Compose container stack, modeled around NCA's:
-#
 # - Configuration lives in `.env` (copy `.env.example`). Required values use
 #   `:?`. `compose.override.yaml` is only for structural changes (published
 #   ports, host-directory volumes, logging, etc.)
 # - Long-running services use `restart: always`, not "unless-stopped":
 #   the systemd podman-restart.service needs this.
-# - Every mount is a top-level named volume. Environments that need host
-#   directories redefine the volume in their override.
+# - Every mount is a top-level named volume. In any production setting, host
+#   directories must redefine the volume in their override, not do one-line
+#   bind mounts!
 # - NO PORTS HERE. Nothing should be blindly exposed to the host, especially if
 #   it's not binding to the loopback addr.
 # - Shared settings use YAML merge keys (`<<: *app`), *not* `extends`:
@@ -15,14 +14,20 @@
 #   must start it with `<<: *base-env`.
 
 # Settings shared by the web and riverqueue servers
+#
+# **NOTE**: hard-coded settings **must not be altered**. The containers require
+# all ENV vars that aren't configurable to remain exactly as they appear here.
+#
+# TODO: continue here
 x-base-env: &base-env
-  # Fixed by the image. HOME_DIR needs its trailing slash, and REPORT_DIR has to
-  # be views/reports under it, because that's the only place web serves reports
-  # from.
+
+  # HOME_DIR requires the trailing slash, this is not a typo!
   HOME_DIR: /usr/local/aspace_publisher/
+
+  # REPORT_DIR must be *exactly* HOME_DIR + views/reports
   REPORT_DIR: /usr/local/aspace_publisher/views/reports
 
-  # Anything but "file" logs to stdout, which is what we want in a container
+  # Anything but "file" logs to stdout
   LOGMODE: stdout
 
   # Web queues jobs by calling this, and so does the worker itself: creating a
@@ -51,8 +56,8 @@ x-app: &app
   build:
     context: .
     dockerfile: docker/Dockerfile-app
-    # The image build gets the app's version from git. This form, not a map, for
-    # older podman-compose.
+    # The image build gets the app's version from git. Keep the `key=value`
+    # form, not a map, for older podman-compose versions.
     additional_contexts:
       - git=.git
   volumes:
