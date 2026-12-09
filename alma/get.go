@@ -24,7 +24,6 @@ func Get(url string, params []string, accept string)([]byte, error){
   req, err := http.NewRequest("GET", final_url, nil)
   if err != nil { slog.Error(err.Error()); return nil, errors.New("unable to create http request") }
   req.Header.Set("accept", accept)
-  connect.RequestDump(req)
   client := &http.Client{
     Timeout: time.Second * 60,
   }

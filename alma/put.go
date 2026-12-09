@@ -37,7 +37,6 @@ func push(method string, _url string, params []string, _data string, format stri
   if err != nil { slog.Error(err.Error()); return nil, errors.New("unable to create http request") }
   req.Header.Set("Content-Type", "application/" + format)
   req.Header.Set("accept", "application/" + format)
-  connect.RequestDump(req)
   client := &http.Client{
     Timeout: time.Second * 60,
   }
