@@ -16,7 +16,7 @@ x-dev: &dev
   build:
     target: dev
   volumes:
-    - source:/usr/local/aspace_publisher
+    - .:/usr/local/aspace_publisher:z
     - go-cache:/root/.cache
 
 services:
@@ -36,14 +36,6 @@ services:
 volumes:
   # Go's build and module caches
   go-cache: {}
-
-  # Your checkout
-  source:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${PWD}
 
   # Reports, where you can get at them. Create the directory first, or the stack
   # won't start: mkdir -p DEV-VOLS/reports
