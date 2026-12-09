@@ -39,7 +39,6 @@ func authenticate()(string, error){
   request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
   request.Header.Add("Content-Length", strconv.Itoa(len(data.Encode())))
 
-  connect.RequestDump(request, "DEBUG")
   if err != nil { slog.Error(err.Error()); return "", errors.New("Unable to create login request") }
   response, err := client.Do(request)
   connect.ResponseDump(response, "DEBUG")

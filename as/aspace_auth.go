@@ -54,8 +54,6 @@ func AuthenticateAS(uname string, pass string) (string, string, error){
   request.Header.Set("Accept", "*/*")
   request.Header.Set("User-Agent", "curl/7.61.1")
 
-  connect.RequestDump(request, "DEBUG")
-
   if err != nil { slog.Error(err.Error()); return "", "", errors.New("Unable to create login request") }
   client := http.Client{
 	 Timeout: 60 * time.Second,

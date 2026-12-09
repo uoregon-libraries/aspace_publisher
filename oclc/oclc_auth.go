@@ -28,8 +28,6 @@ func OclcAuth() (string, error) {
   if err != nil { slog.Error(err.Error()); return "", errors.New("unable to create request") }
   req.SetBasicAuth(name, pass)
 
-  connect.RequestDump(req, "DEBUG")
-
   client := &http.Client{
     Timeout: time.Second * 10,
   }
