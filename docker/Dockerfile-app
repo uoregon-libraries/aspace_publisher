@@ -69,6 +69,21 @@ RUN apt-get update && \
 WORKDIR /usr/local/aspace_publisher
 ENV PATH=/usr/local/aspace_publisher/bin:$PATH
 
+# These settings will never change in container-land
+ENV HOME_DIR=/usr/local/aspace_publisher/
+ENV REPORT_DIR=/usr/local/aspace_publisher/views/reports
+ENV WORKER_URL=http://workers:3200
+ENV DATABASE_URL=db:5432
+ENV POSTGRES_USER=aspace_publisher
+ENV POSTGRES_DB=aspace_publisher
+
+# Technically, anything but "file" logs to stdout
+ENV LOGMODE=stdout
+
+
+# This must be the same value Caddy uses
+ENV PORT=80
+
 CMD ["server"]
 
 ###

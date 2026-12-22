@@ -16,19 +16,6 @@
 
 # Settings shared by the web and riverqueue servers
 x-base-env: &base-env
-  # Fixed by the image. HOME_DIR needs its trailing slash, and REPORT_DIR has to
-  # be views/reports under it, because that's the only place web serves reports
-  # from.
-  HOME_DIR: /usr/local/aspace_publisher/
-  REPORT_DIR: /usr/local/aspace_publisher/views/reports
-
-  # Anything but "file" logs to stdout, which is what we want in a container
-  LOGMODE: stdout
-
-  # Web queues jobs by calling this, and so does the worker itself: creating a
-  # bib queues a second job to link it to the Network Zone
-  WORKER_URL: http://workers:3200
-
   HOME_URL: ${HOME_URL:?HOME_URL must be set}
 
   # Web encrypts session data with these, and the worker decrypts it
@@ -80,13 +67,10 @@ services:
     command: ["server"]
     environment:
       <<: *base-env
-      PORT: ":3000"
-
       AWEST_URL: ${AWEST_URL:?AWEST_URL must be set}
       AWEST_NAME: ${AWEST_NAME:?AWEST_NAME must be set}
       AWEST_PASS: ${AWEST_PASS:?AWEST_PASS must be set}
       ARK_URL_BASE: ${ARK_URL_BASE:?ARK_URL_BASE must be set}
-
       OCLC_AUTH_URL: ${OCLC_AUTH_URL:?OCLC_AUTH_URL must be set}
       OCLC_NAME: ${OCLC_NAME:?OCLC_NAME must be set}
       OCLC_PASS: ${OCLC_PASS:?OCLC_PASS must be set}
@@ -98,13 +82,7 @@ services:
     command: ["worker"]
     environment:
       <<: *base-env
-
-      # Despite the name, DATABASE_URL is only a host and port
-      DATABASE_URL: db:5432
-      POSTGRES_USER: aspace_publisher
-      POSTGRES_DB: aspace_publisher
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
-
       LINK_TO_NETWORK_SET: ${LINK_TO_NETWORK_SET:?LINK_TO_NETWORK_SET must be set}
       LINK_TO_NETWORK_JOB: ${LINK_TO_NETWORK_JOB:?LINK_TO_NETWORK_JOB must be set}
       JOB_WAIT_TIME: ${JOB_WAIT_TIME:?JOB_WAIT_TIME must be set}
