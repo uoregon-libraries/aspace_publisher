@@ -1,14 +1,11 @@
-# ArchivesSpace Publisher's image. One image runs both the web app ("server")
-# and the background job service ("worker"); compose.yaml picks the command.
-#
 # Targets:
 #
 # - production (the default): the compiled programs, and the files they need
-# - dev: the same runtime, plus Go. The source is mounted, not copied in, and
-#   gets compiled whenever a container starts. See compose.override.example.yaml.
+# - dev: the source is expected to be mounted into a running container, and the
+#   app is compiled on startup, not in the image.
 #
-# The build context is an allowlist: see .dockerignore. A new Go package or
-# asset directory has to be added there before this can see it.
+# The build context is an allowlist in .dockerignore. A new Go package or asset
+# directory has to be added there manually or it won't be in the image!
 
 ###
 # Go toolchain, used by "version" and "build", and copied into "dev"
@@ -16,10 +13,9 @@
 FROM docker.io/library/golang:1.26 AS go
 
 ###
-# The version shown at /version, from git. .git comes in through the "git" build
-# context (compose.yaml's additional_contexts, or "podman build --build-context
-# git=.git"), and is only mounted for this one step, so it never lands in a
-# layer. It's a separate stage so that changes to .git don't trigger a recompile.
+# We use a temp image to add `.git` so we can create a version file without
+# actually letting `.git` live in any images, and without triggering a major
+# rebuild on meaningless churn.
 #
 # .git has to be a directory, so a linked worktree can't build this.
 ###
@@ -29,7 +25,8 @@ RUN --mount=type=bind,from=git,target=/git \
     git -c safe.directory='*' --git-dir=/git describe --tags --always > /version.txt
 
 ###
-# Compile both programs
+# It's not Bob, but it still builds things. The two binaries in this case.
+# Nowhere near Sunflower Valley, sadly.
 ###
 FROM go AS build
 

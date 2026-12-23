@@ -1,12 +1,11 @@
-# Compose container stack, modeled around NCA's:
-#
-# - Configuration lives in `.env` (copy `.env.example`). Required values use
-#   `:?`. `compose.override.yaml` is only for structural changes (published
-#   ports, host-directory volumes, logging, etc.)
+# - Configuration lives in `.env`. Required values use `:?`.
+# - `compose.override.yaml` is only for structural changes (published ports,
+#   host-directory volumes, logging, etc.)
 # - Long-running services use `restart: always`, not "unless-stopped":
 #   the systemd podman-restart.service needs this.
-# - Every mount is a top-level named volume. Environments that need host
-#   directories redefine the volume in their override.
+# - Every mount is a top-level named volume. In any production setting, host
+#   directories must redefine the volume in their override, not do one-line
+#   bind mounts!
 # - NO PORTS HERE. Nothing should be blindly exposed to the host, especially if
 #   it's not binding to the loopback addr.
 # - Shared settings use YAML merge keys (`<<: *app`), *not* `extends`:
@@ -38,17 +37,15 @@ x-app: &app
   build:
     context: .
     dockerfile: docker/Dockerfile-app
-    # The image build gets the app's version from git. This form, not a map, for
-    # older podman-compose.
+    # The image build gets the app's version from git. Keep the `key=value`
+    # form, not a map, for older podman-compose versions.
     additional_contexts:
       - git=.git
   volumes:
     - reports:/usr/local/aspace_publisher/views/reports
 
 services:
-  # Caddy: the only service an override should publish. The worker's port has no
-  # authentication, and anybody who can reach it can start jobs, so only the
-  # River UI (/riverui/) may be proxied to it.
+  # Caddy, proxying into the web and workers containers
   proxy:
     restart: always
     build:
@@ -60,8 +57,7 @@ services:
     depends_on:
       - web
 
-  # The web app. It deliberately doesn't depend on workers: only Alma jobs need
-  # them, and a worker that can't start would keep the whole site down.
+  # Main web interface
   web:
     <<: *app
     command: ["server"]
@@ -75,8 +71,7 @@ services:
       OCLC_NAME: ${OCLC_NAME:?OCLC_NAME must be set}
       OCLC_PASS: ${OCLC_PASS:?OCLC_PASS must be set}
 
-  # The riverqueue server: runs Alma jobs, and serves the River UI. It always
-  # listens on port 3200.
+  # riverqueue workers: runs Alma jobs, and serves the River UI
   workers:
     <<: *app
     command: ["worker"]

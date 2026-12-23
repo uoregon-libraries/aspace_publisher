@@ -7,15 +7,14 @@
 #
 # The directories below must already exist. Use absolute paths, not ${PWD}:
 # volume paths are fixed when the volume is created, so a bad one sticks until
-# you remove the volume.
+# you remove the volume. Note that all the logging settings are podman-only.
 
 services:
-  # Only the HTTPS proxy in front of the stack should be able to reach this
   proxy:
+    # The proxy should bind to the least-privileged thing possible. Only the
+    # SSL-terminating proxy should need to reach it.
     ports:
       - 127.0.0.1:8080:80
-    # Podman only: give each service its own log file. Otherwise logs can be
-    # deleted along with the container, which happens on every restart.
     logging:
       driver: k8s-file
       options:
