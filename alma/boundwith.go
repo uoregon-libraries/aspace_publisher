@@ -231,7 +231,6 @@ func ProcessBWItem(args ProcessArgs, tcmap map[string]string, fs BWFunMap){
   file.WriteReport(args.Filename, msgs)
 }
 
-// no policy
 func ConstructBWItem(holding_id string, tc_data map[string]string)(string, error){
   var item Item
   item.Holding_data.Holding_id = holding_id
@@ -242,9 +241,17 @@ func ConstructBWItem(holding_id string, tc_data map[string]string)(string, error
   item.Item_data.Physical_material_type = Value{ Val: "MANUSCRIPT" }
   item.Item_data.Barcode = tc_data["barcode"] //may change, eg falls off
   item.Item_data.Description = fmt.Sprintf("%s %s", tc_data["type"], tc_data["indicator"])
+  item.Item_data.Policy = Value{ Val: bwpolicy(tc_data["type"]) }
   istring, err := item.Stringify()
   if err != nil { return "", err}
   return istring, nil
+}
+// different than policy for non-bw items
+func bwpolicy(_type string)string{
+  if strings.Contains(_type, "Unarranged") { return "Unarranged" } else if
+    strings.Contains(_type, "Restricted") { return "Unarranged" } else {
+    return ""
+  }
 }
 
 //if check barcode at the holding phase is unchanged, this will not be called
