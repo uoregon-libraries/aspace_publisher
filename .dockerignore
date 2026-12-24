@@ -30,3 +30,6 @@ views/reports
 # Caddy's config, and the dev image's entrypoint
 !docker/caddy
 !docker/dev-entrypoint.sh
+
+# The mocks service, which has its own image
+!mocks

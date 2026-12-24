@@ -1,0 +1,64 @@
+# DEVELOPMENT ONLY: puts the "mocks" service between the app and every outside
+# service. Reads still go to the real ones, but writes stay here. See
+# docs/mocks.md.
+#
+# Turn this on with the `include` line in compose.override.yaml. Don't pass it
+# with `-f`: leave that off just once, and the app is live again.
+#
+# This does set environment variables, but they're all internal addresses and
+# placeholders, the same in every environment. The real settings stay in `.env`
+# and mean what they always have. They just go to the mocks instead of the app.
+
+x-mocked-env: &mocked-env
+  # These have to look like the real URLs, slashes and all: see .env.example
+  ASPACE_URL: http://mocks/aspace/
+  ALMA_URL: http://mocks/almaws/v1/
+  OCLC_URL: http://mocks/worldcat
+
+  # The app doesn't get any real credentials. The mocks add them to reads.
+  ALMA_KEY: mocked
+
+  # DEBUG sends Alma writes to TEST_URL, and TEST skips some writes completely.
+  # Either way they'd miss the mocks.
+  DEBUG: "false"
+  TEST: "false"
+
+services:
+  mocks:
+    restart: always
+    build:
+      context: .
+      dockerfile: docker/Dockerfile-mocks
+    environment:
+      ASPACE_URL: ${ASPACE_URL:?ASPACE_URL must be set}
+      ALMA_URL: ${ALMA_URL:?ALMA_URL must be set}
+      ALMA_KEY: ${ALMA_KEY:?ALMA_KEY must be set}
+      OCLC_URL: ${OCLC_URL:?OCLC_URL must be set}
+      OCLC_AUTH_URL: ${OCLC_AUTH_URL:?OCLC_AUTH_URL must be set}
+      OCLC_NAME: ${OCLC_NAME:?OCLC_NAME must be set}
+      OCLC_PASS: ${OCLC_PASS:?OCLC_PASS must be set}
+      AWEST_URL: ${AWEST_URL:?AWEST_URL must be set}
+      AWEST_NAME: ${AWEST_NAME:?AWEST_NAME must be set}
+      AWEST_PASS: ${AWEST_PASS:?AWEST_PASS must be set}
+      ARK_URL_BASE: ${ARK_URL_BASE:?ARK_URL_BASE must be set}
+
+  web:
+    environment:
+      <<: *mocked-env
+      OCLC_AUTH_URL: http://mocks/oclc-token
+      OCLC_NAME: mocked
+      OCLC_PASS: mocked
+      AWEST_URL: http://mocks/tools/
+      AWEST_NAME: mocked
+      AWEST_PASS: mocked
+      ARK_URL_BASE: "http://mocks/ark:"
+
+  workers:
+    environment:
+      <<: *mocked-env
+      TEST_URL: ""
+
+      # Mocked jobs are done right away. The set and job don't have to exist.
+      JOB_WAIT_TIME: 5s
+      LINK_TO_NETWORK_SET: "1234567890"
+      LINK_TO_NETWORK_JOB: M12345678

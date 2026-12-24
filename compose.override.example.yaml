@@ -4,6 +4,12 @@
 # Overrides are for *structural* changes only (ports, host directories,
 # logging). Never set environment variables here: those go in `.env`.
 
+# Keeps the app from changing anything outside of this stack: writes to
+# ArchivesSpace, Alma, OCLC and Archives West are answered by the "mocks"
+# service instead. WITHOUT THIS LINE, WRITES ARE REAL. See docs/mocks.md.
+include:
+  - compose.mocks.yaml
+
 # Web and workers run the "dev" image from Dockerfile-app. We mount the repo
 # and auto-compile on container start. After changing code, restart the web and
 # workers containers to get a new build (e.g., `podman compose restart web
@@ -27,6 +33,12 @@ services:
 
   web: *dev
   workers: *dev
+
+  # A list of the mocked writes. Remove this if you remove the `include`. Don't
+  # publish port 80: it adds real credentials to the reads it passes along.
+  mocks:
+    ports:
+      - 127.0.0.1:3001:8080
 
   # Uncomment for direct database access
   #db:

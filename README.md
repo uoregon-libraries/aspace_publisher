@@ -54,6 +54,11 @@ image. So it's good to verify that it still builds, e.g.:
 NOTE for local development: connecting to the UO ArchivesSpace API requires
 being on the VPN.
 
+In development, reads go to the real services, but writes don't: they're
+answered by a "mocks" service, and listed at <http://localhost:3001>. This
+depends on the `include` line in `compose.override.yaml`. **Without it, you're
+changing real records.** See [docs/mocks.md](docs/mocks.md).
+
 ### Production
 
 Production runs the same container stack as development, as a systemd user
