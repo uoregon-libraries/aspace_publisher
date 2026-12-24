@@ -27,7 +27,17 @@ cp compose.override.production.example.yaml compose.override.yaml
 
 Edit both copies. In `.env`:
 
-- Set `HOME_URL` to the public URL, e.g., `https://publisher.example.edu`.
+- Set the `PUBLIC_*` values to what a browser sees. For
+  `https://publisher.example.edu`, that's:
+
+  ```bash
+  PUBLIC_SCHEME=https
+  PUBLIC_HOST=publisher.example.edu
+  PUBLIC_PORT=443
+  PUBLIC_PORT_SUFFIX=
+  ```
+
+  The port the stack publishes is separate. That's in `compose.override.yaml`.
 - Set a real `DB_PASSWORD` before the first start.
 - Leave `VERBOSE`, `DEBUG` and `TEST` set to `false`. The first two write
   secrets to the logs.

@@ -21,9 +21,10 @@ always has the real URLs and credentials. With mocks on, those go to the mocks
 service, and the app gets placeholders. That way a mistake in the app can't
 reach a real service, because it has no addresses or keys to do it with.
 
-If your `compose.override.yaml` is older than this, add the line above, and the
-`mocks` port from `compose.override.example.yaml`. After turning mocks on or
-off, run `podman compose up -d --build --force-recreate`.
+If your `compose.override.yaml` is older than this, add the line above and the
+`mocks` port from `compose.override.example.yaml`, and set `MOCKS_PORT` in
+`.env`. After turning mocks on or off, run `podman compose up -d --build
+--force-recreate`.
 
 To check which way a running stack is set up:
 
@@ -35,8 +36,8 @@ If that says `http://mocks/...`, writes are mocked.
 
 ## Seeing what would have been sent
 
-<http://localhost:3001> lists every write, with exactly what the app sent and
-what it got back. `podman compose logs mocks` has a line for every request.
+<http://localhost:3001> (or whatever you set `MOCKS_PORT` to) lists every write,
+with exactly what the app sent and what it got back. `podman compose logs mocks` has a line for every request.
 
 Later reads see earlier writes. If you publish a new record to OCLC, for
 example, ArchivesSpace appears to have the new OCLC number, and you can go on to

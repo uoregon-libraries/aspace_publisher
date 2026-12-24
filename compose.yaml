@@ -15,7 +15,7 @@
 
 # Settings shared by the web and riverqueue servers
 x-base-env: &base-env
-  HOME_URL: ${HOME_URL:?HOME_URL must be set}
+  HOME_URL: ${PUBLIC_URL:?PUBLIC_URL must be set}
 
   # Web encrypts session data with these, and the worker decrypts it
   ESECRET: ${ESECRET:?ESECRET must be set}

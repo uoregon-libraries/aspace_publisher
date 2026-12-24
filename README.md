@@ -29,7 +29,8 @@ An additional separate workflow for creating digital objects can be started by u
   carefully, but for dev it will often just work as-is
 - `mkdir -p DEV-VOLS/reports`
 - `podman compose up -d --build`, then visit
-  <http://localhost:3000/as/login.html>
+  <http://localhost:3000/as/login.html>. To use a different host or port, change
+  `PUBLIC_HOST` or `PUBLIC_PORT` in `.env`, and run that command again.
 
 The containers use your checkout directly, and compile it when they start.
 After changing code:

@@ -24,12 +24,11 @@ x-dev: &dev
     - go-cache:/root/.cache
 
 services:
-  # The site. If you change the port, change HOME_URL in `.env`. If you connect
-  # through a VM, bind to the VM's IP instead of loopback, and change the full
-  # `HOME_URL` to match.
+  # The site. In dev, the browser talks straight to the proxy, so it's published
+  # on PUBLIC_PORT.
   proxy:
     ports:
-      - 127.0.0.1:3000:80
+      - "${PUBLIC_PORT:?PUBLIC_PORT must be set}:80"
 
   web: *dev
   workers: *dev
@@ -38,7 +37,7 @@ services:
   # publish port 80: it adds real credentials to the reads it passes along.
   mocks:
     ports:
-      - 127.0.0.1:3001:8080
+      - "${MOCKS_PORT:?MOCKS_PORT must be set}:8080"
 
   # Uncomment for direct database access
   #db:
