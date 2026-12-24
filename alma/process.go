@@ -28,6 +28,7 @@ type ProcessArgs struct {
   Create bool
   Id_0 string
   Filename string
+  Boundwith bool
 }
 
 func (p ProcessArgs)Mapify()map[string]string{
@@ -58,34 +59,60 @@ type FunMap struct {
   Time TimeFun
 }
 
-// only run creates
-// updates are handled magically via oclc
+// updates are handled magically via oclc, EXCEPT 962
 func ProcessBib(args ProcessArgs, marc_string string, rjson []byte, tcmap []map[string]string, fs FunMap){
+  slog.Info(fmt.Sprintf("Creating bib %+v", args))
+  var bib Bib
+  var err error
+  var msgs []string
   // assemble record
   if args.Create {
-    slog.Info(fmt.Sprintf("Creating bib %+v", args))
-    bib := ConstructBib(args.Mms_id, marc_string, "false")
-    bib_str, err := bib.Stringify()
-    if err != nil { file.WriteReport(args.Filename, []string{ "Unable to construct bib: " + err.Error() }); return }
-    path := []string{"bibs", args.Mms_id}
-    _url := BuildUrl(path)
-    params := []string{ ApiKey() }
+    bib = ConstructBib(args.Mms_id, marc_string, "false")
+  } else if args.Boundwith {
+    bibxml, err := FetchBib(args.Mms_id)
+    if err != nil { file.WriteReport(args.Filename, []string{ "Unable to fetch bib: " + err.Error() }); return }
+    bib, err = UpdateResourceBib(bibxml)
+    if err != nil {
+      file.WriteReport(args.Filename, []string{ "Unable to construct bib: " + err.Error() }); return
+    } else if bib.Mms_id == "" {
+      file.WriteReport(args.Filename, []string{ "no update to bib" })
+      fs.BoundwithPF(args, marc_string, tcmap, fs)
+      return
+    }
+  }
 
-    // push to alma
+  bib_str, err := bib.Stringify()
+  if err != nil { file.WriteReport(args.Filename, []string{ "Unable to construct bib: " + err.Error() }); return }
+  path := []string{"bibs", args.Mms_id}
+  _url := BuildUrl(path)
+  params := []string{ ApiKey() }
+
+  // push to alma
+  if args.Create {
     result, err := Post(_url, params, bib_str, "xml")
     if err != nil { file.WriteReport(args.Filename, []string{"Unable to publish bib" + err.Error()}); return }
     args.Mms_id = ExtractBibID(result)
+    msgs = append(msgs, "created " + args.Mms_id)
     //update the aspace resource
     err = fs.AfterBib(rjson, args.Mapify())
-    if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }) }
-    //todo: switch to worker.
+    if err != nil { msgs = append(msgs, err.Error()) }
+    //link to network zone handled by separate worker
     fs.CallWorker("startLTNJob", map[string]string{ "id": args.Mms_id, "filename": args.Filename })
     res,_,err := fs.SetHolding(args.Oclc_id, args.Oclc_token)
     if err != nil {
-      file.WriteReport(args.Filename, []string{ res, err.Error() }) } else {
-      file.WriteReport(args.Filename, []string{ res })
+      msgs = append(msgs, err.Error())
+    } else {
+      msgs = append(msgs, res)
+    }
+  } else if args.Boundwith{
+    _, err = Put(_url, params, bib_str, "xml")
+    if err != nil {
+       file.WriteReport(args.Filename, []string{"Unable to publish bib" + err.Error()}); return
+    } else {
+      msgs = append(msgs,  "updated " + args.Mms_id)
     }
   }
+  file.WriteReport(args.Filename, msgs)
   fs.BoundwithPF(args, marc_string, tcmap, fs)
 }
 

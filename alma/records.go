@@ -74,6 +74,14 @@ func FetchByItemID(tc map[string]string)([]byte,error){
   return item, err
 }
 
+func FetchBib(mms_id string)([]byte, error){
+  path := []string{ "bibs", mms_id }
+  _url := BuildUrl(path)
+  params := []string{ ApiKey() }
+  bib,err := Get(_url, params, "application/xml")
+  return bib, err
+}
+
 func ValidUrl(_url string) bool{
   parsed, _ := url.Parse(_url)
   re1 := regexp.MustCompile(`/almaws/v1/bibs/[0-9]+/holdings/[0-9]+/items/[0-9]+`)
@@ -190,11 +198,28 @@ func (d Datafield)GetSubfieldVal(code string)string{
   return ""
 }
 
-
 func (d Datafield)Check774Id(mmsids []string)bool{
   if d.Tag != "774" { return true }
   mms_id := d.GetSubfieldVal("w")
   return slices.Contains(mmsids, mms_id)
+}
+
+func Create962()Datafield{
+  sa := Subfield{ Code: "a", Value: "BoundWithRecord" }
+  s9 := Subfield{ Code: "9", Value: "local" }
+  return Datafield{ Ind1: " ", Ind2: " ", Tag: "962", Subfield: []Subfield{sa, s9}}
+}
+
+func Add962(rec Record)Record{
+  rec.Datafield = append(rec.Datafield, Create962())
+  return rec
+}
+
+func Exists962(rec Record)bool {
+  for _,v := range rec.Datafield {
+    if v.Tag == "962" { return true }
+  }
+  return false
 }
 
 func Create774(tc_coll map[string]string)Datafield{

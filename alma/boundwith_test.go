@@ -11,7 +11,7 @@ import (
   "io/ioutil"
   "github.com/google/go-cmp/cmp"
   "encoding/xml"
-  //xmlcmp "github.com/imflog/xmlcompare"
+  xmlcmp "github.com/imflog/xmlcompare"
   "fmt"
 )
 
@@ -57,6 +57,32 @@ func TestProcessBWBib(t *testing.T){
 
   ProcessBWBib(args1, tcmap, tccolls1, fs)
   ProcessBWBib(args2, tcmap, tccolls2, fs)
+}
+
+func TestUpdateResourceBibs(t *testing.T){
+
+  ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    if r.Method == "PUT" {
+      body, err := ioutil.ReadAll(r.Body) //wil be []byte
+      if err != nil { t.Error(err) }
+      eq, _ := xmlcmp.Equal(string(body), bibstring_fixture7)
+      if err != nil { t.Error(err.Error()) }
+      if eq != true { t.Error("put incorrect") }
+      //if diff := cmp.Diff(string(body), bibstring_fixture7); diff != "" { t.Error("put incorrect: " + diff) }
+      fmt.Fprint(w, "ok")
+    } else if r.Method == "GET" {
+      fmt.Fprint(w, bibstring_fixture7a)
+    }
+  }))
+  defer ts.Close()
+  os.Setenv("ALMA_URL", ts.URL + "/almaws/v1/")
+  os.Setenv("ALMA_KEY", "abcdeabcdeabcde")
+  tccolls := []map[string]string{ 
+    map[string]string{ "ref":"/repositories/2/resources/1", "identifier":"A 044","display_string":"Lawrence Hall commonplace book", "mms_id":""},
+    map[string]string{ "ref":"/repositories/2/resources/2", "identifier":"A 048","display_string":"James Watson Hamilton diary", "mms_id":"561235612355"}}
+
+  msgs := UpdateResourceBibs(tccolls)
+  if msgs[1] != "updated 561235612355" { t.Error("msg missing") }
 }
 
 func TestProcessBWHolding(t *testing.T){
@@ -132,7 +158,7 @@ func TestConstructBWMarc(t *testing.T){
   }
   if reflect.DeepEqual(r.Controlfield, expected) != true { t.Error("controlfields failed")     }
 
-  expectedDF := `<datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield>`
+  expectedDF := `<datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundWithRecord</subfield><subfield code="9">local</subfield></datafield>`
 
   dfs, err := xml.Marshal(r.Datafield)
   if err != nil { t.Error(err) }
@@ -208,7 +234,7 @@ var recfixture3 = `<record><leader>00000npcaa2200000 i 4500</leader><controlfiel
 var tcfixture1 = `{"lock_version":25,"barcode":"35025045445273","ils_holding_id":"22497408420001852","ils_item_id":"23496874430001852","indicator":"[35025045445273]","created_by":"admin","last_modified_by":"scuaapi","create_time":"2018-02-08T05:10:49Z","system_mtime":"2026-04-06T21:13:33Z","user_mtime":"2026-04-06T21:13:33Z","type":"Multiple Collection Box","jsonmodel_type":"top_container","active_restrictions":[],"container_locations":[{"jsonmodel_type":"container_location","status":"current","start_date":"2017-12-28","system_mtime":"2026-04-06 21:13:33 UTC","user_mtime":"2026-04-06 21:13:33 UTC","ref":"/locations/2826"}],"series":[],"collection":[{"ref":"/repositories/2/resources/72","identifier":"A 044","display_string":"Lawrence Hall commonplace book"}],"uri":"/repositories/2/top_containers/4001","repository":{"ref":"/repositories/2"},"restricted":false,"is_linked_to_published_record":true,"display_string":"Multiple collection box [35025045445273]: [Barcode: 35025045445273]","long_display_string":"Multiple collection box [35025045445273] [Barcode: 35025045445273], Knight, M180_Deck 3 [4SCUA0005520, Range:  A, Bay: 1, Shelf: 2], A 044, Lawrence Hall commonplace book"}`
 
 var tcfixture2 = `{"lock_version":25,"barcode":"35025045445273","ils_holding_id":"22497408420001852","ils_item_id":"23496874430001852","indicator":"[35025045445273]","created_by":"admin","last_modified_by":"scuaapi","create_time":"2018-02-08T05:10:49Z","system_mtime":"2026-04-06T21:13:33Z","user_mtime":"2026-04-06T21:13:33Z","type":"Multiple Collection Box","jsonmodel_type":"top_container","active_restrictions":[],"container_locations":[{"jsonmodel_type":"container_location","status":"current","start_date":"2017-12-28","system_mtime":"2026-04-06 21:13:33 UTC","user_mtime":"2026-04-06 21:13:33 UTC","ref":"/locations/2826"}],"series":[],"collection":[{"ref":"/repositories/2/resources/72","identifier":"A 044","display_string":"Lawrence Hall commonplace book"},{"ref":"/repositories/2/resources/73","identifier":"A 045","display_string":"James Watson Hamilton diary"}],"uri":"/repositories/2/top_containers/4001","repository":{"ref":"/repositories/2"},"restricted":false,"is_linked_to_published_record":true,"display_string":"Multiple collection box [35025045445273]: [Barcode: 35025045445273]","long_display_string":"Multiple collection box [35025045445273] [Barcode: 35025045445273], Knight, M180_Deck 3 [4SCUA0005520, Range:  A, Bay: 1, Shelf: 2], A 044, Lawrence Hall commonplace book"}`
-var bwbibfixture1 = `<bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
+var bwbibfixture1 = `<bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundWithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
 var bwbibfixture1a =
 `<bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><mms_id></mms_id><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">20070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
 //has lawrence

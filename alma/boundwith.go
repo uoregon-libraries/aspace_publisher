@@ -31,28 +31,34 @@ func ProcessBWBib(args ProcessArgs, tcmap map[string]string, tccolls []map[strin
     rec = ConstructBWMarc(tcmap, fs.Time())
     rec = Create774s(rec, tccolls)
     _url = BuildUrl([]string{"bibs"})
+    bib = ConstructBWBib(rec)
+
   } else {
     bibxml, err := FetchByHolding(tcmap["ils_holding"])
     if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
     err = xml.Unmarshal(bibxml, &bib)
     if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
     rec = UpdateBWBibRec(bib.Rec, args, tccolls)
+    bib.Rec = rec
     _url = BuildUrl([]string{"bibs", bib.Mms_id })
     args.Mms_id = bib.Mms_id
   }
-  bib = ConstructBWBib(rec)
   params := []string{ ApiKey() }
   var result []byte
   strbib, err := bib.Stringify()
   if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
   if args.Create {
     result, err = Post(_url, params, strbib, "xml")
-  } else { result, err = Put(_url, params, strbib, "xml") }
+  } else { 
+    result, err = Put(_url, params, strbib, "xml")
+  }
   if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
+  msgs := UpdateResourceBibs(tccolls)
   if args.Mms_id == "" {
     args.Mms_id = ExtractBibID(result)
-    file.WriteReport(args.Filename, []string{ "Bib created: " + args.Mms_id } )
+    msgs = append(msgs, "Bib created: " + args.Mms_id )
   }
+  file.WriteReport(args.Filename, msgs)
   fs.HoldingPF(args, rec, tcmap, fs)
 }
 
@@ -75,7 +81,7 @@ func ConstructBWMarc(tc_data map[string]string, t time.Time) Record{
   s245a := Subfield{ Code:"a", Value: "Multiple archival collections in a shared box with barcode " + tc_data["barcode"]}
   d245.Subfield = []Subfield{ s245a }
   d962 := Datafield{ Tag: "962", Ind1: " ", Ind2: " " }
-  s962a := Subfield{ Code: "a", Value: "BoundwithRecord" }
+  s962a := Subfield{ Code: "a", Value: "BoundWithRecord" }
   s9629 := Subfield{ Code: "9", Value: "local"}
   d962.Subfield = []Subfield{ s962a, s9629 }
   rec.Datafield = []Datafield{ d245, d962 }
@@ -95,6 +101,27 @@ func UpdateBWBibRec(rec Record, args ProcessArgs, tccolls []map[string]string) R
   mmsids := extractMmsids(tccolls)
   rec = Remove774s(rec, mmsids)
   return rec
+}
+
+func UpdateResourceBibs(tccolls []map[string]string)[]string{
+  msgs := []string{ "Updating resource bibs with 962" }
+  params := []string{ ApiKey() }
+
+  for _,v := range tccolls{
+    if v["mms_id"] == "" { continue }
+    bibxml, err := FetchBib(v["mms_id"])
+    bib, err := UpdateResourceBib(bibxml)
+    if err != nil { msgs = append(msgs, err.Error()); continue }
+    if bib.Mms_id == "" { continue }
+    bib_str, err := bib.Stringify()
+    if err != nil { msgs = append(msgs, err.Error()); continue }
+    path := []string{"bibs", v["mms_id"]}
+    _url := BuildUrl(path)
+    _, err = Put(_url, params, bib_str, "xml")
+    if err != nil { msgs = append(msgs, err.Error()); continue }
+    msgs = append(msgs, "updated " + v["mms_id"])
+  }
+  return msgs
 }
 
 type TimeFun func()time.Time
