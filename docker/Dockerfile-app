@@ -78,8 +78,9 @@ ENV POSTGRES_DB=aspace_publisher
 ENV LOGMODE=stdout
 
 
-# This must be the same value Caddy uses
-ENV PORT=80
+# This must be the same value Caddy uses, and this is a *bind address*, not
+# actually a port.
+ENV PORT=:80
 
 CMD ["server"]
 
