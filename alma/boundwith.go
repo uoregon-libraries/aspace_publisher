@@ -271,8 +271,9 @@ func UpdateBWItem(holding_id string, item_json string, tc_data map[string]string
   return i7, err
 }
 
+//return Unarranged in BOTH cases
 func ItemPolicy(tctype string)string{
   if strings.Contains(tctype, "Unarranged") { return "Unarranged" }
-  if strings.Contains(tctype, "Restricted") { return "Restricted" }
+  if strings.Contains(tctype, "Restricted") { return "Unarranged" }
   return ""
 }
