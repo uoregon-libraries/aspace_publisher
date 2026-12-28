@@ -1,30 +1,25 @@
 # Mocked writes
 
-In development, a "mocks" service sits between the app and every outside
-service. Reads go to the real ArchivesSpace, Alma, OCLC and Archives West.
-Writes stop at the mocks, which answer the way the real service would.
+In development, a "mocks" service intercepts all external requests. Reads get
+delegated to the real ArchivesSpace, Alma, OCLC and Archives West. Writes are
+handled entirely by the internal service.
 
-The app's code doesn't know about any of this. It's just given different URLs.
+The mocks are somewhat experimental. Everything in `mocks/*` is AI generated,
+and it's all based on public knowledge / third-party documentation, so (a) it
+could give an incorrect response, and (b) it's possible some pieces are let
+through that shouldn't be, or vice-versa. This is far better than risking
+letting every write through, and it's the only way to do any testing in
+development right now, but be aware that there are risks.
+
+The main app's code doesn't know about mocking, it just takes the mock URLs.
 
 ## Turning it on and off
 
-It's one line in `compose.override.yaml`, and it's already in the development
-example:
+The development compose override example simply contains an "include". Refer to
+the example if you need to add it manually.
 
-```yaml
-include:
-  - compose.mocks.yaml
-```
-
-**Without that line, writes are real.** Leave `.env` alone either way: it
-always has the real URLs and credentials. With mocks on, those go to the mocks
-service, and the app gets placeholders. That way a mistake in the app can't
-reach a real service, because it has no addresses or keys to do it with.
-
-If your `compose.override.yaml` is older than this, add the line above and the
-`mocks` port from `compose.override.example.yaml`, and set `MOCKS_PORT` in
-`.env`. After turning mocks on or off, run `podman compose up -d --build
---force-recreate`.
+You'll still need `.env` to have real URLs and credentials: with mocks, they
+get used when needed, and without mocks, you need them for any kind of testing.
 
 To check which way a running stack is set up:
 
@@ -36,22 +31,22 @@ If that says `http://mocks/...`, writes are mocked.
 
 ## Seeing what would have been sent
 
-<http://localhost:3001> (or whatever you set `MOCKS_PORT` to) lists every write,
-with exactly what the app sent and what it got back. `podman compose logs mocks` has a line for every request.
+<http://localhost:3001> (or whatever you set `MOCKS_PORT` to) lists every
+write, with exactly what the app sent and what it got back. `podman compose
+logs mocks` has a line for every request.
 
-Later reads see earlier writes. If you publish a new record to OCLC, for
-example, ArchivesSpace appears to have the new OCLC number, and you can go on to
-publish that same record to Alma.
+Later reads see earlier writes: publish a new record to OCLC, aspace will
+*appear* to have the new OCLC number, and you can then mock-publish it to Alma.
 
-This is all kept in memory. To start over, run `podman compose restart mocks`.
+Write-cache is kept in memory. Service restart will fry it.
 
 Made-up IDs are easy to spot: Alma's end in `0000`, OCLC's are ten digits
 starting with `99`, and ArchivesSpace's are over 900000000.
 
 ## What still gets through
 
-- Every `GET`, except for Archives West's tools. Those are PHP pages, so there's
-  no telling what a `GET` might do, and the app doesn't use any.
+- Every `GET`, except for Archives West's tools. Those are PHP pages, so
+  there's no telling what a `GET` might do, and the app doesn't use any.
 - Five kinds of `POST` that don't change any records:
   - logging in to ArchivesSpace
   - logging in to Archives West
@@ -59,9 +54,8 @@ starting with `99`, and ArchivesSpace's are over 900000000.
   - validating a record with OCLC
   - validating an EAD with Archives West
 
-Anything else is blocked with a 501, and shows up in the list as `BLOCKED`. If
-the app starts making a new kind of request, that's what you'll see until
-somebody adds it to `mocks/`.
+If it isn't already in `mocks`, you get a 501, to ensure nothing is going
+through to the real app implicitly.
 
 Reads need everything they'd normally need: real credentials, and the VPN for
 ArchivesSpace. An Alma API key can be limited to read-only access, and with

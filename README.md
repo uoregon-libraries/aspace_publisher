@@ -55,10 +55,12 @@ image. So it's good to verify that it still builds, e.g.:
 NOTE for local development: connecting to the UO ArchivesSpace API requires
 being on the VPN.
 
-In development, reads go to the real services, but writes don't: they're
-answered by a "mocks" service, and listed at <http://localhost:3001>. This
-depends on the `include` line in `compose.override.yaml`. **Without it, you're
-changing real records.** See [docs/mocks.md](docs/mocks.md).
+In development, you can use the "mocks" service in your override (the `include`
+line in the example override does this). If you do, all external requests go
+through "mocks". Reads are passed to the real services, but writes get
+"blocked" and responded to exclusively by the "mocks" service. You can see a
+report of what "mocks" did at <http://localhost:3001>. **If you don't use
+"mocks", you're changing real records.** See [docs/mocks.md](docs/mocks.md).
 
 ### Production
 

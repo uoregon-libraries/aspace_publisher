@@ -1,21 +1,16 @@
-# DEVELOPMENT ONLY: puts the "mocks" service between the app and every outside
-# service. Reads still go to the real ones, but writes stay here. See
-# docs/mocks.md.
+# DEVELOPMENT ONLY: puts the "mocks" service between the app and every external
+# service. We delegate read-only operations to the real ones, but writes get a
+# mocked response.
 #
-# Turn this on with the `include` line in compose.override.yaml. Don't pass it
-# with `-f`: leave that off just once, and the app is live again.
-#
-# This does set environment variables, but they're all internal addresses and
-# placeholders, the same in every environment. The real settings stay in `.env`
-# and mean what they always have. They just go to the mocks instead of the app.
+# See docs/mocks.md for more info.
 
 x-mocked-env: &mocked-env
-  # These have to look like the real URLs, slashes and all: see .env.example
+  # URLs have to point to mocks service for web/workers
   ASPACE_URL: http://mocks/aspace/
   ALMA_URL: http://mocks/almaws/v1/
   OCLC_URL: http://mocks/worldcat
 
-  # The app doesn't get any real credentials. The mocks add them to reads.
+  # Fake credentials, too, just to be extra safe
   ALMA_KEY: mocked
 
   # DEBUG sends Alma writes to TEST_URL, and TEST skips some writes completely.

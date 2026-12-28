@@ -4,9 +4,9 @@
 # Overrides are for *structural* changes only (ports, host directories,
 # logging). Never set environment variables here: those go in `.env`.
 
-# Keeps the app from changing anything outside of this stack: writes to
-# ArchivesSpace, Alma, OCLC and Archives West are answered by the "mocks"
-# service instead. WITHOUT THIS LINE, WRITES ARE REAL. See docs/mocks.md.
+# EXPERIMENTAL: lets you run the stack in dev with a mock writer (for
+# ArchivesSpace, Alma, OCLC and Archives West), while still reading from the
+# real services. See docs/mocks.md.
 include:
   - compose.mocks.yaml
 
@@ -24,8 +24,9 @@ x-dev: &dev
     - go-cache:/root/.cache
 
 services:
-  # The site. In dev, the browser talks straight to the proxy, so it's published
-  # on PUBLIC_PORT.
+  # Caddy proxies to web and workers, no need to expose them directly
+  # (especially in prod we can't expose workers safely). Uses `.env`'s public
+  # port to keep settings and stack in sync.
   proxy:
     ports:
       - "${PUBLIC_PORT:?PUBLIC_PORT must be set}:80"
@@ -33,8 +34,9 @@ services:
   web: *dev
   workers: *dev
 
-  # A list of the mocked writes. Remove this if you remove the `include`. Don't
-  # publish port 80: it adds real credentials to the reads it passes along.
+  # This is optional, but exposing it lets you look at the list of mocked
+  # writes. Similar to above, it uses `.env` for the port, just for consistency
+  # in this case. Nothing in the app cares about `MOCKS_PORT`.
   mocks:
     ports:
       - "${MOCKS_PORT:?MOCKS_PORT must be set}:8080"

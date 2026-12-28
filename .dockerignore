@@ -31,5 +31,5 @@ views/reports
 !docker/caddy
 !docker/dev-entrypoint.sh
 
-# The mocks service, which has its own image
+# The mocks service has its own image, no including in the main image
 !mocks
