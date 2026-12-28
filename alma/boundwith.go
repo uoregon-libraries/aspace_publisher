@@ -248,8 +248,7 @@ func ConstructBWItem(holding_id string, tc_data map[string]string)(string, error
   item.Item_data.Physical_material_type = Value{ Val: "MANUSCRIPT" }
   item.Item_data.Barcode = tc_data["barcode"] //may change, eg falls off
   item.Item_data.Description = fmt.Sprintf("%s %s", tc_data["type"], tc_data["indicator"])
-  policy := ItemPolicy(tc_data["type"])
-  item.Item_data.Policy = Value{ Val: policy }
+  item.Item_data.Policy = Value{ Val: bwpolicy(tc_data["type"])}
   istring, err := item.Stringify()
   if err != nil { return "", err}
   return istring, nil
@@ -266,13 +265,12 @@ func UpdateBWItem(holding_id string, item_json string, tc_data map[string]string
   if err != nil { return "", err }
   i6, err := sjson.Delete(i5, "item_data.pid")
   if err != nil { return "", err }
-  policy := ItemPolicy(tc_data["type"])
-  i7, err := sjson.Set(i6, "item_data.policy", Value{ Val: policy })
+  i7, err := sjson.Set(i6, "item_data.policy", Value{ Val: bwpolicy(tc_data["type"]) })
   return i7, err
 }
 
 //return Unarranged in BOTH cases
-func ItemPolicy(tctype string)string{
+func bwpolicy(tctype string)string{
   if strings.Contains(tctype, "Unarranged") { return "Unarranged" }
   if strings.Contains(tctype, "Restricted") { return "Unarranged" }
   return ""
