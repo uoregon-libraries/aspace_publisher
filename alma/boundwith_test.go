@@ -22,7 +22,7 @@ func dummyTime()time.Time{
 }
 //    body, err := ioutil.ReadAll(r.Body)
 //  r.Method == "POST"
-func DummyProcessBWHolding(args ProcessArgs, rec Record, tcmap map[string]string, fs BWFunMap){}
+func DummyProcessBWHolding(args ProcessArgs, tcmap map[string]string, fs BWFunMap){}
 func DummyProcessBWItem(args ProcessArgs, tcmap map[string]string, fs BWFunMap){}
 
 func TestProcessBWBib(t *testing.T){
@@ -102,12 +102,10 @@ func TestProcessBWHolding(t *testing.T){
   //args: args, rec, tcmap,
   args1 := ProcessArgs{ Create: true, Filename: "test", Mms_id: "987654321" }
   args2 := ProcessArgs{ Create: false, Filename: "test", Mms_id: "987654321", Holding_id: "456789123" }
-  var rec Record
-  err := xml.Unmarshal([]byte(recfixture3), &rec)
-  if err != nil { t.Error(err) }
+  args3 := ProcessArgs{ Create: false, Filename: "test", Mms_id: "9876543210", Holding_id: "4567890123" }
   tcmap1 := map[string]string{ "barcode":"3502501231242352345214", "type":"Multiple Collection Box", "indicator":"[3502501231242352345214]" }
   tcmap2 := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]" }
-
+  tcmap3 := map[string]string{ "barcode":"3502501231242352345214", "type":"Multiple Collection Box", "indicator":"[3502501231242352345214]" }
   fs := BWFunMap{ HoldingPF: ProcessBWHolding, ItemPF: DummyProcessBWItem, Time: dummyTime}
   ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     if r.Method == "POST" {
@@ -116,6 +114,7 @@ func TestProcessBWHolding(t *testing.T){
       if diff := cmp.Diff(string(body), bwholdfixture); diff != "" { t.Error("post incorrect: " + diff) }
       fmt.Fprint(w, "ok")
     } else if r.Method == "PUT" {
+      if r.URL.Path == "/almaws/v1/bibs/9876543210/holdings/4567890123" { t.Error("should not be putting this holding") }
       body, err := ioutil.ReadAll(r.Body) //wil be []byte
       if err != nil { t.Error(err) }
       if diff := cmp.Diff(string(body), bwholdfixture1); diff != "" { t.Error("put incorrect: " + diff) }
@@ -128,8 +127,9 @@ func TestProcessBWHolding(t *testing.T){
   os.Setenv("ALMA_URL", ts.URL + "/almaws/v1/")
   os.Setenv("ALMA_KEY", "abcdeabcdeabcde")
 
-  ProcessBWHolding(args1, rec, tcmap1, fs) //create holding
-  ProcessBWHolding(args2, rec, tcmap2, fs) //update barcode
+  ProcessBWHolding(args1, tcmap1, fs) //create holding
+  ProcessBWHolding(args2, tcmap2, fs) //update barcode
+  ProcessBWHolding(args3, tcmap3, fs) //skip update
 }
 
 func TestProcessBWItem(t *testing.T){

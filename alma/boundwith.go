@@ -62,7 +62,7 @@ func ProcessBWBib(args ProcessArgs, tcmap map[string]string, tccolls []map[strin
     msgs = append(msgs, "Bib created: " + args.Mms_id )
   }
   file.WriteReport(args.Filename, msgs)
-  fs.HoldingPF(args, rec, tcmap, fs)
+  fs.HoldingPF(args, tcmap, fs)
 }
 
 func ConstructBWBib(rec Record) Bib {
@@ -132,22 +132,23 @@ func GetTime()time.Time{
   return time.Now()
 }
 
-type ProcessBWHoldingFun func(ProcessArgs, Record, map[string]string, BWFunMap)
-func ProcessBWHolding(args ProcessArgs, rec Record, tcmap map[string]string, fs BWFunMap){
+type ProcessBWHoldingFun func(ProcessArgs, map[string]string, BWFunMap)
+func ProcessBWHolding(args ProcessArgs, tcmap map[string]string, fs BWFunMap){
   slog.Info(fmt.Sprintf("Starting holding %+v", args))
   path := []string{"bibs", args.Mms_id, "holdings", args.Holding_id}
   _url := BuildUrl(path)
   params := []string{ ApiKey() }
   var holding string
+  var holdxml []byte
   var err error
   if args.Create != true {
-    holdxml, err := Get(_url, params, "application/xml")
+    holdxml, err = Get(_url, params, "application/xml")
     if err != nil { file.WriteReport(args.Filename, []string{"Unable to obtain current holding: " + err.Error()}); return }
     holding, err = UpdateBWHolding(string(holdxml), tcmap) } else {
     holding, err = ConstructBWHolding(tcmap, fs.Time()) }
   if err != nil {
     if strings.Contains(err.Error(), "skip update") {
-      fs.ItemPF(args, tcmap, fs)
+      fs.ItemPF(args, tcmap, fs); return
     } else { file.WriteReport(args.Filename, []string{"Did not construct holding: " + err.Error()}); return }
   }
   var result []byte
@@ -162,10 +163,10 @@ func ProcessBWHolding(args ProcessArgs, rec Record, tcmap map[string]string, fs 
 func UpdateBWHolding(hold string, tcmap map[string]string)(string, error){
   holding, err := ParseXML(hold, "holding")
   if err != nil { return "", err }
-  sfh := holding.FindElement("//subfield[@code='h']")
-  if strings.Contains(sfh.Text(), tcmap["barcode"]) {
+  if SkipUpdateHolding(holding, tcmap) {
     return "", errors.New("skip update, no change to barcode")
   }
+  sfh := holding.FindElement("//subfield[@code='h']")
   sfh.SetText(fmt.Sprintf("[%s]", tcmap["barcode"]))
   // acc to the API docs, remove the holdingId
   id_ptr := holding.FindElement("//holding_id")

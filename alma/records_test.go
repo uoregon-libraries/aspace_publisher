@@ -189,3 +189,13 @@ func TestExists962(t *testing.T){
   result = Exists962(rec2)
   if result != false { t.Error("result should be false") }
 }
+
+func TestSkipUpdateHolding(t *testing.T){
+  holding, err := ParseXML(bwholdfixture, "holding")
+  if err != nil { t.Error(err.Error()) }
+  tcmap1 := map[string]string{ "barcode":"3502501231242352345214", "type":"Multiple Collection Box", "indicator":"[3502501231242352345214]", "ils_holding":"2345678901" }
+  tcmap2 := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]", "ils_holding":"2345678901" }
+  if SkipUpdateHolding(holding, tcmap1) != true { t.Error("skip should be true") }
+  if SkipUpdateHolding(holding, tcmap2) != false { t.Error("skip should be false") }
+
+}

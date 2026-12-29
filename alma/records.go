@@ -2,6 +2,7 @@ package alma
 
 import (
   "encoding/xml"
+  "github.com/beevik/etree"
   "github.com/tidwall/gjson"
   "encoding/json"
   "log/slog"
@@ -9,6 +10,7 @@ import (
   "regexp"
   "net/url"
   "slices"
+  "strings"
   "fmt"
 )
 
@@ -267,4 +269,10 @@ func Remove774s(rec Record, mmsids []string)Record{
   }
   rec.Datafield = newdf
   return rec
+}
+
+func SkipUpdateHolding(holding *etree.Document, tcmap map[string]string)bool{
+  sfh := holding.FindElement("//subfield[@code='h']")
+  if strings.Contains(sfh.Text(), tcmap["barcode"]) { return true }
+  return false
 }
