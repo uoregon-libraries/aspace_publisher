@@ -11,6 +11,7 @@ func AlmaBW(tc_id, filename, session string){
   var args alma.ProcessArgs
   args.Repo_id = "2"
   args.Filename = filename
+  args.Boundwith = true
   var err error
   d_session, err := utils.Decrypt(session)
   if err != nil { file.WriteReport(args.Filename, []string{ "could not decrypt session" + err.Error() }); return }

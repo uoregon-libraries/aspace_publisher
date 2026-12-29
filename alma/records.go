@@ -29,6 +29,11 @@ type Bib struct {
   Rec Record `xml:"record"`
 }
 
+type Bibs struct {
+  XMLName xml.Name `xml:"bibs"`
+  Bib []Bib `xml:"bib"`
+}
+
 func(b Bib)Stringify()(string, error){
   output, err := xml.Marshal(b)
   if err != nil { slog.Error(err.Error()); return "", errors.New("unable to construct bib xml") }
@@ -51,13 +56,15 @@ func ParseHoldingItem(item []byte)(string,string){
   return holding_id.String(), item_id.String()
 }
 
+// since this is a query, it returns <bibs>
 func FetchByHolding(holding_id string)([]byte, error){
   path := []string{ "bibs" }
   _url := BuildUrl(path)
   params := []string{ ApiKey(), "holdings_id=" + holding_id }
-  bib,err := Get(_url, params, "application/xml")
-  return bib, err
+  resp,err := Get(_url, params, "application/xml")
+  return resp, err
 }
+
 func FetchByBarcode(barcode string)([]byte,error){
   path := []string{ "items" }
   _url := BuildUrl(path)

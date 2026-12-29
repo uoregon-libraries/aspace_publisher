@@ -26,9 +26,10 @@ func DummyProcessBWItem(args ProcessArgs, tcmap map[string]string, fs BWFunMap){
 
 func TestProcessBWBib(t *testing.T){
   //args: args, tcmap, tccolls
-  args1 := ProcessArgs{ Create: true, Filename: "test" }
-  args2 := ProcessArgs{ Create: false, Filename: "test"}
-  tcmap := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]" }
+  args1 := ProcessArgs{ Create: true, Filename: "test", Boundwith: true }
+  args2 := ProcessArgs{ Create: false, Filename: "test", Boundwith: true }
+  tcmap1 := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]" }
+  tcmap2 := map[string]string{ "barcode":"123456789", "type":"Multiple Collection Box", "indicator":"[123456789]", "ils_holding":"2345678901" }
   tccolls1 := []map[string]string{}
   tccolls2 := []map[string]string{ 
     map[string]string{ "ref":"/repositories/2/resources/1", "identifier":"A 044","display_string":"Lawrence Hall commonplace book", "mms_id":"99198735901852"},
@@ -39,24 +40,36 @@ func TestProcessBWBib(t *testing.T){
     if r.Method == "POST" {
       body, err := ioutil.ReadAll(r.Body) //wil be []byte
       if err != nil { t.Error(err) }
-
+      fmt.Println("POST " + string(body))
       if diff := cmp.Diff(string(body), bwbibfixture1); diff != "" { t.Error("post incorrect: " + diff) }
       fmt.Fprint(w, "ok")
     } else if r.Method == "PUT" {
       body, err := ioutil.ReadAll(r.Body) //wil be []byte
-      if err != nil { t.Error(err) }
+      if err != nil { fmt.Println("ARUGH"); t.Error(err) }
+      fmt.Println("PUT" + string(body))
       if diff := cmp.Diff(string(body), bwbibfixture4); diff != "" { t.Error("put incorrect: " + diff) }
       fmt.Fprint(w, "ok")
-    } else if r.Method == "GET" {
-      fmt.Print(w, bwbibfixture3)
+    } else {
+      switch r.URL.Path {
+      case "/bibs/99198735901852":
+        fmt.Println("in second get")
+        fmt.Fprint(w, bibstring_fixture8)
+      case "/bibs/99900407345201852":
+        fmt.Println("in third get")
+        fmt.Fprint(w, bibstring_fixture9)
+      default:
+        fmt.Println("in query")
+        fmt.Fprint(w, bwbibfixture3)
+
+      }
     }
   }))
   defer ts.Close()
   os.Setenv("ALMA_URL", ts.URL + "/almaws/v1/")
   os.Setenv("ALMA_KEY", "abcdeabcdeabcde")
 
-  ProcessBWBib(args1, tcmap, tccolls1, fs)
-  ProcessBWBib(args2, tcmap, tccolls2, fs)
+  ProcessBWBib(args1, tcmap1, tccolls1, fs)
+  ProcessBWBib(args2, tcmap2, tccolls2, fs)
 }
 
 func TestUpdateResourceBibs(t *testing.T){
@@ -240,7 +253,7 @@ var bwbibfixture1a =
 //has lawrence
 var bwbibfixture2 = `<bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">20070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 044 Lawrence Hall commonplace book</subfield><subfield code="w">99198735901852</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
 //has lawrence and edwin
-var bwbibfixture3 = `<?xml version="1.0" encoding="UTF-8"?><bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">20070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 044 Lawrence Hall commonplace book</subfield><subfield code="w">99198735901852</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 046 Edwin William Hampton correspondence</subfield><subfield code="w">99900407345101852</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
+var bwbibfixture3 = `<?xml version="1.0" encoding="UTF-8"?><bibs><bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">20070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 044 Lawrence Hall commonplace book</subfield><subfield code="w">99198735901852</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 046 Edwin William Hampton correspondence</subfield><subfield code="w">99900407345101852</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib></bibs>`
 //has lawrence and james
 var bwbibfixture4 = `<bib><suppress_from_publishing>true</suppress_from_publishing><suppress_from_external_search>true</suppress_from_external_search><record><leader>00000npcaa2200000 i 4500</leader><controlfield tag="005">20070515123442.0</controlfield><controlfield tag="008">20070515i19001920oru                 eng d</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Multiple archival collections in a shared box with barcode 123456789</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 044 Lawrence Hall commonplace book</subfield><subfield code="w">99198735901852</subfield></datafield><datafield ind1="1" ind2=" " tag="774"><subfield code="t">A 045 James Watson Hamilton diary</subfield><subfield code="w">99900407345201852</subfield></datafield><datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundwithRecord</subfield><subfield code="9">local</subfield></datafield></record></bib>`
 

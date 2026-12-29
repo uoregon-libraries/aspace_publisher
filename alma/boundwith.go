@@ -23,7 +23,7 @@ type BWFunMap struct {
 type ProcessBWBibFun func(ProcessArgs, map[string]string, []map[string]string, BWFunMap)
 //following the api bib update ex, i.e. just bib tags wrapping the record, no other bib data
 func ProcessBWBib(args ProcessArgs, tcmap map[string]string, tccolls []map[string]string, fs BWFunMap){
-  slog.Info(fmt.Sprintf("Creating bib %+v", args))
+  slog.Info(fmt.Sprintf("Processing bib %+v", args))
   var bib Bib
   var rec Record
   var _url string
@@ -36,8 +36,11 @@ func ProcessBWBib(args ProcessArgs, tcmap map[string]string, tccolls []map[strin
   } else {
     bibxml, err := FetchByHolding(tcmap["ils_holding"])
     if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
-    err = xml.Unmarshal(bibxml, &bib)
+    var bibs Bibs
+    err = xml.Unmarshal(bibxml, &bibs)
     if err != nil { file.WriteReport(args.Filename, []string{ err.Error() }); return }
+    if len(bibs.Bib) != 1 { file.WriteReport(args.Filename, []string{ "incorrect no. of bib candidates error" }); return }
+    bib = bibs.Bib[0]
     rec = UpdateBWBibRec(bib.Rec, args, tccolls)
     bib.Rec = rec
     _url = BuildUrl([]string{"bibs", bib.Mms_id })
