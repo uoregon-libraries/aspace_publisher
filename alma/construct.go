@@ -22,6 +22,24 @@ func ConstructBib(mms_id string, marc_string string, suppress string)(Bib){
   bib.Rec = rec
   return bib
 }
+
+//only update we handle is addition of 962
+//currently, the caller knows if 962 is appropriate
+//this will return an empty if the update is not needed
+func UpdateResourceBib(bibxml []byte)(Bib, error){
+  var bib Bib
+  var emptybib Bib
+  err := xml.Unmarshal(bibxml, &bib)
+  if err != nil { return bib, err }
+  d962 := Exists962(bib.Rec)
+  if d962 {
+    return emptybib, nil
+  } else {
+    bib.Rec = Add962(bib.Rec)
+  }
+  return bib, nil
+}
+
 // only used in the regular bib workflow!
 // updates the boundwith when folders with mms_ids are added to the associated top container
 func UpdateBoundwith(boundwith_bib []byte, resource_marc string, resource_mmsid string, id_0 string, tcmap map[string]string)(Bib, error){

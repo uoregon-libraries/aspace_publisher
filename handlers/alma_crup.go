@@ -40,14 +40,12 @@ func AlmaCrup(resource_id string, filename string, session_id string, oclc_token
   oclc_marc, err := oclc.Record(args.Oclc_token, args.Oclc_id)
   if err != nil { file.WriteReport(args.Filename, []string{ "Could not acquire OCLC MARC " + err.Error() }); return }
   marc_clean := oclc.UnformatXML(oclc_marc)
+
   tcmap, errmsgs := as.ExtractTCData(args.Session_id, args.Repo_id, args.Resource_id)
   if len(errmsgs) != 0 { file.WriteReport(args.Filename, errmsgs); return }
-
   tcmap, err = alma.CheckTCMap(tcmap)
   if err != nil { file.WriteReport(args.Filename, []string{ "Error attempting to acquire ids: " + err.Error() }); return }
-  //launch processing, starting with bib
-  //eventually hand this off to a worker?
-
+  args.Boundwith = as.HasBoundwith(tcmap)
   fs := alma.FunMap{ BoundwithPF: alma.ProcessBoundwith, HoldingAPF: alma.ProcessHoldingA, HoldingBPF: alma.ProcessHoldingB, ItemsPF: alma.ProcessItems, ItemPF: alma.ProcessItem, AfterBib: as.AfterBibCreate, SetHolding: oclc.SetHolding, UpdateTC: as.UpdateTC, CheckForMissingPF: alma.CheckItemsForMissing, CallWorker: alma.CallWorker }
   alma.ProcessBib(args, marc_clean, rjson, tcmap, fs)
   return

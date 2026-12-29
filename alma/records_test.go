@@ -152,3 +152,40 @@ func TestRemove774s(t *testing.T){
   if err != nil { t.Error(err) }
   if eq != true { t.Error("output != expected") }
 }
+
+func TestCreate962(t *testing.T){
+  d := Create962()
+  expected := `<datafield tag="962" ind1=" " ind2=" "><subfield code="a">BoundWithRecord</subfield><subfield code="9">local</subfield></datafield>`
+  output, err := xml.Marshal(d)
+  if err != nil { t.Error(err) }
+  eq, err := xmlcmp.Equal(string(output), expected)
+  if err != nil { t.Error(err) }
+  if eq != true { t.Error("output != expected") }
+}
+
+func TestAdd962(t *testing.T){
+  var rec Record
+  err := xml.Unmarshal([]byte(recfixture4), &rec)
+  if err != nil { t.Error(err) }
+
+  rec = Add962(rec)
+
+  output, err := xml.Marshal(rec)
+  if err != nil { t.Error(err) }
+  eq, err := xmlcmp.Equal(string(output), recfixture5)
+  if err != nil { t.Error(err) }
+  if eq != true { t.Error("output != expected") }
+}
+
+func TestExists962(t *testing.T){
+  var rec Record
+  err := xml.Unmarshal([]byte(recfixture5), &rec)
+  if err != nil { t.Error(err) }
+  result := Exists962(rec)
+  if result != true { t.Error("result should be true") }
+  var rec2 Record
+  err = xml.Unmarshal([]byte(recfixture4), &rec2)
+  if err != nil { t.Error(err) }
+  result = Exists962(rec2)
+  if result != false { t.Error("result should be false") }
+}

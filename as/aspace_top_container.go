@@ -64,6 +64,7 @@ func (t TopContainer)StringifyColls()string{
 }
 
 // possible errs include validation err
+// does not check for empty mmsid!
 func (t TopContainer)CollsWithMmsids(repo_id, session string)([]map[string]string, error){
   colls := t.Colls()
   for _,coll := range colls{
@@ -219,6 +220,13 @@ func ExtractSingleTC(session, repo_id, tc_id string)(TopContainer, error){
 func IsBoundwith(jsontc []byte)bool{
   result := gjson.GetBytes(jsontc, "collection")
   if len(result.Array()) > 1 { return true }
+  return false
+}
+
+func HasBoundwith(tcmap []map[string]string)bool{
+  for _,v := range tcmap{
+    if v["boundwith"] == "true" { return true }
+  }
   return false
 }
 

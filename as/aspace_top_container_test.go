@@ -187,3 +187,18 @@ func TestGetMmsIds(t *testing.T){
   if err != nil { t.Error(err) }
   if slices.Contains(mmsids, "987654321") != true { t.Error("error getting mmsids") }
 }
+
+func TestHasBoundwith(t *testing.T){
+  tcmap := []map[string]string{
+    map[string]string{ "boundwith": "false", "barcode": "1234567890", "type": "box"},
+    map[string]string{ "boundwith": "false", "barcode": "2345678901", "type": "box"}}
+  result := HasBoundwith(tcmap)
+  if result != false { t.Error("incorrect result should equal false") }
+  tcmap = []map[string]string{
+    map[string]string{ "boundwith": "false", "barcode": "1234567890", "type": "box"},
+    map[string]string{ "boundwith": "true", "barcode": "2345678901", "type": "box"}}
+  result = HasBoundwith(tcmap)
+  if result != true { t.Error("incorrect result should equal true") }
+
+
+}

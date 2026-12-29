@@ -27,6 +27,19 @@ func TestConstructBib( t *testing.T){
   if compareBibs([]byte(bibstr), []byte(expected)) != true { t.Errorf("incorrect bib rec") }
 }
 
+func TestUpdateResourceBib( t *testing.T){
+  bibxml := bibstring_fixture6
+  bib, err := UpdateResourceBib([]byte(bibxml))
+  if err != nil { t.Error(err.Error()) }
+  result := Exists962(bib.Rec)
+  if result != true { t.Error("962 should exist") }
+
+  bibxml = bibstring_fixture7
+  bib, err = UpdateResourceBib([]byte(bibxml))
+  if err != nil { t.Error(err.Error()) }
+  if bib.Mms_id != "" { t.Error("bib should be empty") }
+}
+
 func TestUpdateBoundwith(t *testing.T){
   bwmarc := bibstring_fixture1
   bwmmsid := "9999123456456"
