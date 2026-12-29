@@ -46,7 +46,7 @@ func AlmaCrup(resource_id string, filename string, session_id string, oclc_token
   tcmap, err = alma.CheckTCMap(tcmap)
   if err != nil { file.WriteReport(args.Filename, []string{ "Error attempting to acquire ids: " + err.Error() }); return }
   args.Boundwith = as.HasBoundwith(tcmap)
-  fs := alma.FunMap{ BoundwithPF: alma.ProcessBoundwith, HoldingAPF: alma.ProcessHoldingA, HoldingBPF: alma.ProcessHoldingB, ItemsPF: alma.ProcessItems, ItemPF: alma.ProcessItem, AfterBib: as.AfterBibCreate, SetHolding: oclc.SetHolding, UpdateTC: as.UpdateTC, CheckForMissingPF: alma.CheckItemsForMissing, CallWorker: alma.CallWorker }
+  fs := alma.FunMap{ BoundwithPF: alma.ProcessBoundwith, HoldingAPF: alma.ProcessHoldingA, HoldingBPF: alma.ProcessHoldingB, ItemsPF: alma.ProcessItems, ItemPF: alma.ProcessItem, AfterBib: as.AfterBibCreate, SetHolding: oclc.SetHolding, UpdateTC: as.UpdateTC, CheckForMissingPF: alma.CheckItemsForMissing, CallWorker: alma.CallWorker, Time: alma.GetTime }
   alma.ProcessBib(args, marc_clean, rjson, tcmap, fs)
   return
 }
