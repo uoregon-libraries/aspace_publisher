@@ -224,7 +224,11 @@ func Add962(rec Record)Record{
 
 func Exists962(rec Record)bool {
   for _,v := range rec.Datafield {
-    if v.Tag == "962" { return true }
+    if v.Tag == "962" {
+      for _,vv := range v.Subfield {
+        if vv.Value == "BoundWithRecord" { return true }
+      }
+    }
   }
   return false
 }

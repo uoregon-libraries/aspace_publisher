@@ -188,4 +188,10 @@ func TestExists962(t *testing.T){
   if err != nil { t.Error(err) }
   result = Exists962(rec2)
   if result != false { t.Error("result should be false") }
+  var rec3 Record
+  err = xml.Unmarshal([]byte(recfixture6), &rec3)
+  if err != nil { t.Error(err) }
+  result = Exists962(rec3)
+  if result != false { t.Error("result should be false") }
+
 }

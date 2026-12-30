@@ -46,7 +46,7 @@ func push(method string, _url string, params []string, _data string, format stri
   defer response.Body.Close()
   body, err := io.ReadAll(response.Body)
   if err != nil { slog.Error(err.Error()); return nil, errors.New("unable to read response from alma") }
-  if response.StatusCode != 200 { return body, errors.New("alma errors") }
+  if response.StatusCode != 200 { return body, errors.New(string(body)) }
 
   return body, nil
 }
