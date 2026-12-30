@@ -302,6 +302,7 @@ func ApiKey()string{
 
 type LinkToNetworkFun func([]string, string)
 func LinkToNetwork(list []string, filename string){
+  slog.Info(fmt.Sprintf("Starting LTN...mmsid %s, fname %s", list[0], filename))
   setid := os.Getenv("LINK_TO_NETWORK_SET")
   jobid := os.Getenv("LINK_TO_NETWORK_JOB")
   err := UpdateSet("LINK_TO_NETWORK_SET", "BIB_MMS", list)
@@ -317,6 +318,7 @@ func LinkToNetwork(list []string, filename string){
   }
   instance,err := SubmitJob(jobid, params)
   if err != nil { file.WriteReport(filename, []string{ "problem submitting alma job: " + err.Error() } ); return }
+  slog.Info("preparing to run check job")
   span,_ := time.ParseDuration(os.Getenv("JOB_WAIT_TIME"))
   time.Sleep(span)
   CheckJob(instance, nil, filename, nil)

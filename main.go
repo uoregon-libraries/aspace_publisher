@@ -66,6 +66,8 @@ func main(){
   e.File("/launch_tc.html", path + "views/launch_tc.html")
   e.POST("/launcher1_tc", handlers.LauncherTCHandler1)
   e.POST("/launcher2_tc", handlers.LauncherTCHandler2)
+
+  e.GET("/test/trigger_ltn/:id", handlers.TriggerLTN)
   log.Fatal(e.Start(os.Getenv("PORT")))
 
 }
