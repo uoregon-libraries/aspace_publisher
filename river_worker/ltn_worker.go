@@ -38,6 +38,7 @@ func StartLTNJob(riverClient *river.Client[pgx.Tx], ctx context.Context, dbPool 
       id_arr = strings.Split(id, ",")
     } else {
       id_arr = []string{ id }
+    }
     filename := r.URL.Query().Get("filename")
     _, err = riverClient.InsertTx(ctx, tx, LinkToNetwork{ MmsID: id_arr, Filename: filename }, nil)
     if err != nil { panic(err) }
