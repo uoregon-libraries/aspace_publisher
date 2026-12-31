@@ -8,9 +8,10 @@ import (
 
     "aspace_publisher/alma" //packages worker needs
     "net/http"
+    "strings"
 )
 type LinkToNetwork struct {
-    MmsID string `json:"mms_id"`
+    MmsID []string `json:"mms_id"`
     Filename string `json:"filename"`
 }
 
@@ -21,7 +22,7 @@ type LTNWorker struct {
 }
 
 func (w *LTNWorker) Work(ctx context.Context, job *river.Job[LinkToNetwork]) error {
-    alma.LinkToNetwork([]string{job.Args.MmsID}, job.Args.Filename)
+    alma.LinkToNetwork(job.Args.MmsID, job.Args.Filename)
     return nil
 }
 
@@ -32,8 +33,13 @@ func StartLTNJob(riverClient *river.Client[pgx.Tx], ctx context.Context, dbPool 
     if err != nil { panic(err) }
     defer tx.Rollback(ctx)
     id := r.URL.Query().Get("id")
+    var id_arr []string
+    if strings.Contains(id, ",") {
+      id_arr = strings.Split(id, ",")
+    } else {
+      id_arr = []string{ id }
     filename := r.URL.Query().Get("filename")
-    _, err = riverClient.InsertTx(ctx, tx, LinkToNetwork{ MmsID: id, Filename: filename }, nil)
+    _, err = riverClient.InsertTx(ctx, tx, LinkToNetwork{ MmsID: id_arr, Filename: filename }, nil)
     if err != nil { panic(err) }
 
     if err := tx.Commit(ctx); err != nil { panic(err) }
